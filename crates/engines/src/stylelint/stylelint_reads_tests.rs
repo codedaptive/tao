@@ -147,3 +147,27 @@ fn stylelint_reads_explicit_config_nested_unreadable() {
     };
     assert_eq!(stylelint_reads(&rule, &at), Err(expected.to_string()));
 }
+
+#[test]
+fn stylelint_reads_global_nested_unreadable() {
+    let rule = Rule::new("r", Engine::Stylelint, "color-no-invalid-hex");
+    let at = ReadsAt {
+        folder: Path::new("/h/r/app"), top: Path::new("/h/r"), files: &[RelPath::new("a.css")],
+        fs: &FakeFiles::new().with_file("/h/r/app/u/h/stylelint/Config/config.json", b"\xff\xfe")
+            .with_file("/h/r/app/u/h/stylelint/config.json", b"\xff\xfe")
+            .with_file("/h/Library/Preferences/stylelint/config.json", b"\xff\xfe"),
+        env: &|key| match key {
+            "HOME" => Some("/h".into()),
+            "APPDATA" | "XDG_CONFIG_HOME" => Some("u/h".into()),
+            _ => None,
+        },
+    };
+    let expected = if cfg!(windows) {
+        r"/h/r/app\u\h\stylelint\Config\config.json: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    } else if cfg!(target_os = "macos") {
+        "/h/Library/Preferences/stylelint/config.json: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    } else {
+        "/h/r/app/u/h/stylelint/config.json: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    };
+    assert_eq!(stylelint_reads(&rule, &at), Err(expected.into()));
+}

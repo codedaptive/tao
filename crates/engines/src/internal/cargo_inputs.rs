@@ -8,8 +8,8 @@ use crate::HOME_VAR;
 use std::path::{Path, PathBuf};
 
 pub(crate) fn cargo_inputs(at: &ReadsAt, cwd: &Path, manifests: &[PathBuf]) -> Result<Vec<PathBuf>, String> {
-    let home = (at.env)(CARGO_HOME).filter(|s| !s.is_empty()).map(|dir| cwd.join(dir))
-        .or_else(|| (at.env)(HOME_VAR).map(|dir| cwd.join(dir).join(".cargo")));
+    let home = (at.env)(CARGO_HOME).filter(|s| !s.is_empty()).map(|dir| joined_unless_rooted(cwd, &dir))
+        .or_else(|| (at.env)(HOME_VAR).map(|dir| joined_unless_rooted(cwd, &dir).join(".cargo")));
     let configs = cwd.ancestors().map(|dir| dir.join(".cargo")).chain(home).filter_map(|dir| {
         ["config", "config.toml"].map(|name| dir.join(name)).into_iter().find(|path| config_there(path, at.fs))
     });

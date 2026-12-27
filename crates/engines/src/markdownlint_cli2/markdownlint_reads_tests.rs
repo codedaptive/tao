@@ -32,3 +32,19 @@ fn markdownlint_reads_lists_applicable_configs() {
         assert_eq!(got, want, "{present:?}");
     }
 }
+
+#[test]
+fn markdownlint_reads_nested_unreadable() {
+    let at = ReadsAt {
+        folder: Path::new("/r/app"), top: Path::new("/r"),
+        files: &[RelPath::new("a/b/c.md")],
+        fs: &FakeFiles::new().with_file("/r/app/a/b/.markdownlint.json", b"\xff\xfe"),
+        env: &|_| None,
+    };
+    let expected = if cfg!(windows) {
+        r"/r/app\a\b\.markdownlint.json: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    } else {
+        "/r/app/a/b/.markdownlint.json: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    };
+    assert_eq!(markdownlint_reads(&Rule::new("r", Engine::Markdownlint, "MD013"), &at), Err(expected.into()));
+}

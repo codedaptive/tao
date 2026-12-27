@@ -54,3 +54,19 @@ fn cargo_audit_reads_cases() {
         assert_eq!(got, want, "{name}: {cargo_home:?} {home}: {present:?}");
     }
 }
+
+#[test]
+fn cargo_audit_reads_cargo_home_nested_unreadable() {
+    let rule = rules::Rule::new("r", rules::Engine::CargoAudit, "vulnerability");
+    let at = ReadsAt {
+        folder: Path::new("/repo/pkg"), top: Path::new("/repo"), files: &[],
+        fs: &FakeFiles::new().with_file("/repo/pkg/u/h/audit.toml", b"\xff\xfe"),
+        env: &|key| (key == "CARGO_HOME").then(|| "u/h".into()),
+    };
+    let expected = if cfg!(windows) {
+        r"/repo/pkg\u\h\audit.toml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    } else {
+        "/repo/pkg/u/h/audit.toml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    };
+    assert_eq!(cargo_audit_reads(&rule, &at), Err(expected.into()));
+}

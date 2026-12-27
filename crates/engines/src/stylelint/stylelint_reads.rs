@@ -81,7 +81,7 @@ fn global_dir(at: &ReadsAt, home: Option<&Path>) -> Option<PathBuf> {
     if cfg!(target_os = "macos") {
         return Some(home?.join("Library").join("Preferences").join("stylelint"));
     }
-    let env = |key| (at.env)(key).filter(|dir| !dir.is_empty()).map(|dir| at.folder.join(dir));
+    let env = |key| (at.env)(key).filter(|dir| !dir.is_empty()).map(|dir| joined_unless_rooted(at.folder, &dir));
     if cfg!(windows) {
         let base = env(APPDATA).or_else(|| Some(home?.join("AppData").join("Roaming")))?;
         return Some(base.join("stylelint").join("Config"));

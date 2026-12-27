@@ -97,3 +97,19 @@ fn only_existing_configs_outside_the_checked_set_are_listed() {
         assert_eq!(rule_reads(rule, &at), want, "{config:?}");
     }
 }
+
+#[test]
+fn rule_reads_explicit_config_nested_unreadable() {
+    let mut rule = rules::Rule::new("r", Engine::ShellCheck, "SC2086");
+    rule.config = Some("a/b/own.rc".into());
+    let at = ReadsAt {
+        folder: Path::new("/h/r/app"), top: Path::new("/h/r"), files: &[],
+        fs: &FakeFiles::new().with_file("/h/r/app/a/b/own.rc", b"\xff\xfe"), env: &|_| None,
+    };
+    let expected = if cfg!(windows) {
+        r"/h/r/app\a\b\own.rc: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    } else {
+        "/h/r/app/a/b/own.rc: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    };
+    assert_eq!(rule_reads(&rule, &at), Err(expected.into()));
+}

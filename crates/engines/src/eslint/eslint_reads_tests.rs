@@ -45,3 +45,34 @@ fn eslint_reads_lists_applicable_configs() {
         assert_eq!(got, want, "{name}: {present:?}");
     }
 }
+
+#[test]
+fn eslint_reads_explicit_config_nested_unreadable() {
+    let mut rule = Rule::new("r", Engine::Eslint, "no-debugger");
+    rule.config = Some("a/b/own.js".into());
+    let at = ReadsAt {
+        folder: Path::new("/h/r/app"), top: Path::new("/h/r"), files: &[],
+        fs: &FakeFiles::new().with_file("/h/r/app/a/b/own.js", b"\xff\xfe"), env: &|_| None,
+    };
+    let expected = if cfg!(windows) {
+        r"/h/r/app\a\b\own.js: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    } else {
+        "/h/r/app/a/b/own.js: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    };
+    assert_eq!(eslint_reads(&rule, &at), Err(expected.into()));
+}
+
+#[test]
+fn eslint_reads_discovered_config_nested_unreadable() {
+    let rule = Rule::new("r", Engine::Eslint, "no-debugger");
+    let at = ReadsAt {
+        folder: Path::new("/h/r/app"), top: Path::new("/h/r"), files: &[RelPath::new("a/b/c.js")],
+        fs: &FakeFiles::new().with_file("/h/r/app/a/b/eslint.config.js", b"\xff\xfe"), env: &|_| None,
+    };
+    let expected = if cfg!(windows) {
+        r"/h/r/app\a\b\eslint.config.js: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    } else {
+        "/h/r/app/a/b/eslint.config.js: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    };
+    assert_eq!(eslint_reads(&rule, &at), Err(expected.into()));
+}

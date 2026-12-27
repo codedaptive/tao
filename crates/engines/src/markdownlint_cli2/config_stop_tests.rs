@@ -56,3 +56,15 @@ fn config_stop_cases() {
         }
     }
 }
+
+#[test]
+fn config_stop_nested_path() {
+    let stop = config_stop("MD013", Path::new(FOLDER), &["a/b/c.md".into()],
+        &|path| path == Path::new("/w/repo/a/b/.markdownlint.cjs"), &|_| Ok(String::new()));
+    let expected = if cfg!(windows) {
+        r"markdownlint config a\b\.markdownlint.cjs: cctao reads only "
+    } else {
+        "markdownlint config a/b/.markdownlint.cjs: cctao reads only "
+    };
+    assert!(matches!(&stop, Some(Stop::Failed { code: None, stderr }) if stderr.starts_with(expected)), "{stop:?}");
+}

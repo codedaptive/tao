@@ -171,3 +171,19 @@ fn pylint_reads_lists_the_configs_pylint_reads() {
         );
     }
 }
+
+#[test]
+fn pylint_reads_pylintrc_nested_unreadable() {
+    let rule = rules::Rule::new("r", rules::Engine::Pylint, "C0114");
+    let at = ReadsAt {
+        folder: Path::new("/repo/pkg"), top: Path::new("/repo"), files: &[],
+        fs: &FakeFiles::new().with_file("/repo/pkg/cfg/py/own", b"\xff\xfe"),
+        env: &|key| (key == "PYLINTRC").then(|| "cfg/py/own".into()),
+    };
+    let expected = if cfg!(windows) {
+        r"/repo/pkg\cfg\py\own: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    } else {
+        "/repo/pkg/cfg/py/own: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    };
+    assert_eq!(pylint_reads(&rule, &at), Err(expected.into()));
+}

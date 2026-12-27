@@ -83,3 +83,19 @@ fn git_reads_cases() {
         );
     }
 }
+
+#[test]
+fn git_reads_global_nested_unreadable() {
+    let rule = rules::Rule::new("r", rules::Engine::Git, "test_ratio");
+    let at = ReadsAt {
+        folder: Path::new("/repo/pkg"), top: Path::new("/repo"), files: &[],
+        fs: &FakeFiles::new().with_file("/repo/pkg/cfg/git/own", b"\xff\xfe"),
+        env: &|key| (key == "GIT_CONFIG_GLOBAL").then(|| "cfg/git/own".into()),
+    };
+    let expected = if cfg!(windows) {
+        r"/repo/pkg\cfg\git\own: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    } else {
+        "/repo/pkg/cfg/git/own: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    };
+    assert_eq!(git_reads(&rule, &at), Err(expected.into()));
+}

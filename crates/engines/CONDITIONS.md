@@ -65,6 +65,7 @@ Each function or method visible outside its own file, with one line per conditio
 - A readable resolve file relative to the folder follows any engine config — `ast_grep_reads_cases`.
 - Missing files and non-string resolve values add no paths — `ast_grep_reads_cases`.
 - A config the engine would read that is there but unreadable fails the reads list — `ast_grep_reads_cases`.
+- An unreadable resolve file two or more folders deep names the file in its why with one separator per OS — `ast_grep_reads_resolve_nested_unreadable`.
 
 ## count_ast_grep
 
@@ -390,6 +391,7 @@ Each function or method visible outside its own file, with one line per conditio
 - A successful run uses the base contents and removes the copy — `base_copy_links_environment_runs_eslint_and_cleans_up`.
 - A narrowed run includes the old name of a renamed file — `renamed_file_is_kept_under_its_base_path_when_only_covers_its_new_path`.
 - The caller's sink is the last parameter; a failed cleanup of the base copy goes to it — `failed_base_copy_cleanup_writes_to_the_supplied_sink`.
+- A missing rule folder written with '/' two folders deep is named with one separator per OS — `base_checked_nested_missing`.
 
 ## BaseCopyGuard::new
 
@@ -1046,6 +1048,7 @@ Each function or method visible outside its own file, with one line per conditio
 - A failed look at, or unreadable, analysis_options.yaml or an include fails the rule with the unreadable why; a missing include stays not available — `options_files_unreadable_options_fail_the_rule`.
 - A pipe include, or a link to one, fails the rule with the unreadable why naming the include's path and 'not a regular file' (for a link, the link's own path, not its target); a socket or device takes the same arm with no row of its own (ADR 0134) — `options_files_pipe_include_is_not_a_regular_file` (rows pipe include, link to a pipe).
 - A folder include inside the top is not available, 'cannot read the analysis options file <file>: not a regular file' — `options_files_pipe_include_is_not_a_regular_file` (row folder include).
+- An unreadable relative include written with '/' two folders deep names the file in the failure with one separator per OS — `options_files_nested_include_unreadable`.
 
 ## outside
 
@@ -1268,6 +1271,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 - A folder that resolves comes back as rule_folder gives it — `rule_folder_or_why_cases`.
 - A file or a missing folder fails with "cannot resolve the rule file's folder", the joined path and the error — `rule_folder_or_why_cases`.
+- A missing rule folder written with '/' two folders deep is named with one separator per OS — `rule_folder_or_why_nested_missing`.
 
 ## rule_host
 
@@ -1285,6 +1289,7 @@ Each function or method visible outside its own file, with one line per conditio
 - ShellCheck ignores implicit rc and sourced files — `rule_reads_shellcheck_ignores_local_rc_and_sourced_files`
 - The config files read are the ones the engine's reader finds — `each_reader_returns_its_own_inputs`, `rule_reads_discovers_engine_configs_without_explicit_config`.
 - An unreadable rule config fails the reads list — `only_existing_configs_outside_the_checked_set_are_listed`.
+- An unreadable explicit config two or more folders deep names the file in its why with one separator per OS — `rule_reads_explicit_config_nested_unreadable`.
 
 ## rule_run_of
 
@@ -1342,6 +1347,7 @@ Each function or method visible outside its own file, with one line per conditio
 - A named config takes precedence over `detekt.yml` and precedes the generated layer — `run_detekt_config_layers`.
 - Failure to write the config layer gives `Failed` without an exit code — `run_detekt_temp_failures`.
 - Failure to create the SARIF report file gives `Failed` without an exit code — `run_detekt_temp_failures`.
+- A comma in an explicit config two or more folders deep rejects the path and names it with one separator per OS — `run_detekt_nested_config_with_comma_is_rejected`.
 
 ## run_group
 
@@ -1393,6 +1399,7 @@ Each function or method visible outside its own file, with one line per conditio
 - If the repository top cannot be resolved during config discovery, the rule folder's `mypy.ini` still governs the run — `run_mypy_config_failures`.
 - An unreadable named config gives `Failed` naming the config without an exit code — `run_mypy_config_failures`.
 - An unreadable candidate config fails the rule before mypy runs — `run_mypy_unreadable_config_fails_before_launch`.
+- An unreadable explicit config two or more folders deep names the relative file in the failure with one separator per OS — `run_mypy_explicit_config_nested_unreadable`.
 
 ## run_pass
 
@@ -2112,6 +2119,7 @@ Each function or method visible outside its own file, with one line per conditio
 - A subfolder config alone gives no discovered path — `actionlint_reads_lists_applicable_configs`.
 - Discovery skips a nonregular candidate and tries the next name — `actionlint_reads_lists_applicable_configs`.
 - A config the engine would read that is there but unreadable fails the reads list; a search stops at it — `actionlint_reads_lists_applicable_configs`.
+- An unreadable explicit config two or more folders deep names the file in its why with one separator per OS — `actionlint_reads_explicit_config_nested_unreadable`.
 
 ## actionlint_refusal
 
@@ -2183,6 +2191,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Relative home paths resolve from the rule folder — `cargo_audit_reads_cases`.
 - With no config file in either location, lists nothing — `cargo_audit_reads_cases`.
 - A config the engine would read that is there but unreadable fails the reads list; a search stops at it — `cargo_audit_reads_cases`.
+- An unreadable config under a relative CARGO_HOME written with '/' two folders deep names the file in its why with one separator per OS — `cargo_audit_reads_cargo_home_nested_unreadable`.
 
 ## cargo_audit_refusal
 
@@ -2230,6 +2239,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Ancestor search skips non-workspace manifests and stops at the nearest workspace — `cargo_inputs_cases`.
 - An unreadable `.cargo` config fails the reads list — `cargo_inputs_cases`.
 - An unreadable workspace root named by a relative package.workspace names its Cargo.toml with one separator per OS; an absolute package.workspace is used as written — `cargo_inputs_workspace_root_separators`.
+- An unreadable config under a relative home written with '/' two folders deep names the file in its why with one separator per OS — `cargo_inputs_home_nested_unreadable`.
 
 ## joined_unless_rooted
 
@@ -2376,6 +2386,7 @@ Each function or method visible outside its own file, with one line per conditio
 - A failed Cargo.toml look fails the reads list and never goes on to the parent — `clippy_reads_cases`.
 - A config the engine would read that is there but unreadable fails the reads list — `clippy_reads_cases`.
 - A nested Cargo.toml two or more folders below the rule's folder that cannot be read names the file in its why with one separator per OS — `clippy_reads_nested_unreadable_cargo_two_deep`.
+- An unreadable config under a relative CLIPPY_CONF_DIR written with '/' two folders deep names the file in its why with one separator per OS — `clippy_reads_conf_dir_nested_unreadable`.
 
 ## clippy_records
 
@@ -2950,6 +2961,8 @@ Each function or method visible outside its own file, with one line per conditio
 - Returns distinct paths in sorted order — `eslint_reads_lists_applicable_configs`.
 - No settings found gives an empty list — `eslint_reads_lists_applicable_configs`.
 - A config the engine would read that is there but unreadable fails the reads list; a search stops at it — `eslint_reads_lists_applicable_configs`.
+- An unreadable explicit config two or more folders deep names the file in its why with one separator per OS — `eslint_reads_explicit_config_nested_unreadable`.
+- An unreadable discovered eslint.config.js two or more folders below the rule folder names the file in its why with one separator per OS — `eslint_reads_discovered_config_nested_unreadable`.
 
 ## eslint_refusal
 
@@ -3088,6 +3101,7 @@ Each function or method visible outside its own file, with one line per conditio
 - A `.git` file starting with `gitdir: ` redirects the repository directory relative to the top — `git_reads_cases`.
 - A readable `commondir` redirects config to the shared directory relative to the git directory — `git_reads_cases`.
 - A config the engine would read that is there but unreadable fails the reads list — `git_reads_cases`.
+- An unreadable GIT_CONFIG_GLOBAL written with '/' two folders deep names the file in its why with one separator per OS — `git_reads_global_nested_unreadable`.
 
 ## git_refusal
 
@@ -3392,6 +3406,7 @@ Each function or method visible outside its own file, with one line per conditio
 - The full same-folder preference is json, toml, yaml, yml — `golangci_lint_reads_cases`.
 - No candidate gives an empty list — `golangci_lint_reads_cases`.
 - A config the engine would read that is there but unreadable fails the reads list; a search stops at it — `golangci_lint_reads_cases`.
+- An unreadable config under a relative HOME written with '/' two folders deep names the file in its why with one separator per OS — `golangci_lint_reads_home_nested_unreadable`.
 
 ## config_silencer_why
 
@@ -3502,6 +3517,7 @@ Each function or method visible outside its own file, with one line per conditio
 - An unknown linter gives UnknownCheck — `run_golangci_lint_keeps_go_local_and_reads_the_engines_answer`.
 - A missing module fails with the exit code and stderr — `run_golangci_lint_keeps_go_local_and_reads_the_engines_answer`.
 - A process launch error passes through — `run_golangci_lint_keeps_go_local_and_reads_the_engines_answer`.
+- An unreadable explicit config two or more folders deep names the relative file in the failure with one separator per OS — `run_golangci_lint_explicit_config_nested_unreadable`.
 
 ## unknown_linters
 
@@ -3537,6 +3553,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Without a name only the local readable default counts, preferring `.yaml` to `.yml` — `hadolint_reads_lists_applicable_configs`.
 - A parent config alone gives no inputs — `hadolint_reads_lists_applicable_configs`.
 - A config the engine would read that is there but unreadable fails the reads list; a search stops at it — `hadolint_reads_lists_applicable_configs`.
+- An unreadable explicit config two or more folders deep names the file in its why with one separator per OS — `hadolint_reads_explicit_config_nested_unreadable`.
 
 ## hadolint_refusal
 
@@ -3706,6 +3723,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Invalid JSON or ambiguous YAML fails with the path and parse reason — `config_stop_cases`.
 - A top-level `extends` fails rather than following another config — `config_stop_cases`.
 - Any applicable config disabling the check makes it unavailable with the config and deciding key — `config_stop_cases`.
+- An unsupported config two folders deep is named with one separator per OS — `config_stop_nested_path`.
 
 ## is_markdown_source
 
@@ -3737,6 +3755,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Otherwise applicable readable configs appear once as full paths in file order — `markdownlint_reads_lists_applicable_configs`.
 - Configs above the rule folder or in unrelated folders are omitted — `markdownlint_reads_lists_applicable_configs`.
 - A config the engine would read that is there but unreadable fails the reads list — `markdownlint_reads_lists_applicable_configs`.
+- An unreadable config two folders deep is named with one separator per OS — `markdownlint_reads_nested_unreadable`.
 
 ## markdownlint_refusal
 
@@ -3762,6 +3781,7 @@ Each function or method visible outside its own file, with one line per conditio
 - An options file on the way to a checked file stops the run naming its relative path — `options_file_why_cases`.
 - When several names match in one folder the first preferred name wins — `options_file_why_cases`.
 - Missing options or options only above the root, below a file or in a sibling give no reason — `options_file_why_cases`.
+- An options file two folders deep is named with one separator per OS — `options_file_why_nested_path`.
 
 ## parse_markdownlint
 
@@ -3879,6 +3899,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Otherwise only the discovered config within the repository counts — `mypy_reads_lists_the_pinned_config`.
 - No config or a user config alone gives no inputs — `mypy_reads_lists_the_pinned_config`.
 - A config the engine would read that is there but unreadable fails the reads list; a search stops at it — `mypy_reads_lists_the_pinned_config`.
+- An unreadable explicit config two or more folders deep names the file in its why with one separator per OS — `mypy_reads_explicit_config_nested_unreadable`.
 
 ## mypy_refusal
 
@@ -4057,6 +4078,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Without a rule config only the first available default in the folder is listed — `phpstan_reads_lists_applicable_configs`.
 - A config only in a parent folder gives no paths — `phpstan_reads_lists_applicable_configs`.
 - A non-file config does not count; an unreadable one fails the reads list — `phpstan_reads_lists_applicable_configs`.
+- An unreadable explicit config two or more folders deep names the file in its why with one separator per OS — `phpstan_reads_explicit_config_nested_unreadable`.
 
 ## phpstan_refusal
 
@@ -4175,6 +4197,7 @@ Each function or method visible outside its own file, with one line per conditio
 - `/root` is skipped and `/etc/pylintrc` is the last fallback — `pylint_reads_lists_the_configs_pylint_reads`.
 - An unset home or literal `~` contributes no home files — `pylint_reads_lists_the_configs_pylint_reads`.
 - A config the engine would read that is there but unreadable fails the reads list; a search stops at it — `pylint_reads_lists_the_configs_pylint_reads`.
+- An unreadable PYLINTRC written with '/' two folders deep names the file in its why with one separator per OS — `pylint_reads_pylintrc_nested_unreadable`.
 
 ## pylint_refusal
 
@@ -4314,6 +4337,8 @@ Each function or method visible outside its own file, with one line per conditio
 - Home `.rubocop.yml` wins over the XDG config; no candidate gives no paths — `rubocop_reads_lists_applicable_configs`.
 - Without `XDG_CONFIG_HOME` the user config directory defaults to `.config` under home — `rubocop_reads_lists_applicable_configs`.
 - A config the engine would read that is there but unreadable fails the reads list; a search stops at it — `rubocop_reads_lists_applicable_configs`.
+- An unreadable explicit config two or more folders deep names the file in its why with one separator per OS — `rubocop_reads_explicit_config_nested_unreadable`.
+- An unreadable .rubocop.yml two folders below the rule folder names the file in its why with one separator per OS — `rubocop_reads_ancestor_nested_unreadable`.
 
 ## rubocop_refusal
 
@@ -4342,6 +4367,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Each inspected file the rule covers, within the given paths, gives its nearest `.rubocop.yml` folder strictly below the rule folder — `subfolder_configs_returns_the_nearest_config_folders_in_scope_once_in_order`.
 - The folders are sorted and given once each — `subfolder_configs_returns_the_nearest_config_folders_in_scope_once_in_order`.
 - The rule folder's own config is not one — `subfolder_configs_returns_the_nearest_config_folders_in_scope_once_in_order`.
+- A config folder two folders below the rule folder is returned with one separator per OS — `subfolder_configs_nested_separators`.
 
 ## todo_why
 
@@ -4967,6 +4993,7 @@ Each function or method visible outside its own file, with one line per conditio
 - No config gives an empty list — `sqlfluff_reads_lists_the_configs_sqlfluff_reads`.
 - A config the engine would read that is there but unreadable fails the reads list — `sqlfluff_reads_lists_the_configs_sqlfluff_reads`.
 - A nested .sqlfluff two or more folders below the checked folder that cannot be read names the file in its why with one separator per OS — `sqlfluff_reads_nested_unreadable_two_deep`.
+- An unreadable config under a relative LOCALAPPDATA written with '/' two folders deep names the file with one separator on Windows (the project config elsewhere) — `sqlfluff_reads_localappdata_nested_unreadable`.
 
 ## sqlfluff_refusal
 
@@ -5080,6 +5107,7 @@ Each function or method visible outside its own file, with one line per conditio
 - No config gives no paths — `stylelint_reads_lists_applicable_configs`.
 - A config the engine would read that is there but unreadable fails the reads list; a search stops at it — `stylelint_reads_lists_applicable_configs`.
 - A nested .stylelintrc two or more folders below the checked folder that cannot be read names the file in its why with one separator per OS: '/' on macOS, '\' below the folder on Windows — `stylelint_reads_nested_unreadable_two_deep`.
+- An unreadable global config under a relative APPDATA or XDG_CONFIG_HOME written with '/' two folders deep names the file with one separator per OS (Library/Preferences on macOS) — `stylelint_reads_global_nested_unreadable`.
 
 ## stylelint_refusal
 
@@ -5260,6 +5288,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Within a folder the preference is `.vale`, `_vale`, `vale.ini`, `.vale.ini`, `_vale.ini` — `vale_reads_lists_the_config_vale_finds_or_the_rule_config`.
 - No config gives no paths — `vale_reads_lists_the_config_vale_finds_or_the_rule_config`.
 - A config the engine would read that is there but unreadable fails the reads list; a search stops at it — `vale_reads_lists_the_config_vale_finds_or_the_rule_config`.
+- An unreadable explicit config two or more folders deep names the file in its why with one separator per OS — `vale_reads_explicit_config_nested_unreadable`.
 
 ## vale_refusal
 
@@ -5435,6 +5464,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Otherwise the nearest recognized config through the repository top is listed — `yamllint_reads_lists_the_base_config`.
 - A user config, a config above the top or no config gives no paths — `yamllint_reads_lists_the_base_config`.
 - A config the engine would read that is there but unreadable fails the reads list; a search stops at it — `yamllint_reads_lists_the_base_config`.
+- An unreadable explicit config two or more folders deep names the file in its why with one separator per OS — `yamllint_reads_explicit_config_nested_unreadable`.
 
 ## yamllint_refusal
 

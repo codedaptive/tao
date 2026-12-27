@@ -112,3 +112,20 @@ fn sqlfluff_reads_nested_unreadable_two_deep() {
     };
     assert_eq!(sqlfluff_reads(&rule, &at), Err(expected.to_string()));
 }
+
+#[test]
+fn sqlfluff_reads_localappdata_nested_unreadable() {
+    let rule = Rule::new("r", Engine::Sqlfluff, "LT01");
+    let at = ReadsAt {
+        folder: Path::new("/repo/pkg"), top: Path::new("/repo"), files: &[],
+        fs: &FakeFiles::new().with_file("/repo/pkg/u/h/sqlfluff/sqlfluff/.sqlfluff", b"\xff\xfe")
+            .with_file("/repo/pkg/.sqlfluff", b"\xff\xfe"),
+        env: &|key| (key == "LOCALAPPDATA").then(|| "u/h".into()),
+    };
+    let expected = if cfg!(windows) {
+        r"/repo/pkg\u\h\sqlfluff\sqlfluff\.sqlfluff: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    } else {
+        "/repo/pkg/.sqlfluff: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    };
+    assert_eq!(sqlfluff_reads(&rule, &at), Err(expected.into()));
+}

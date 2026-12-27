@@ -55,3 +55,19 @@ fn ast_grep_reads_cases() {
         assert_eq!(got, want, "{params} {present:?}");
     }
 }
+
+#[test]
+fn ast_grep_reads_resolve_nested_unreadable() {
+    let text = "version = 1\n[[rule]]\nid = \"a\"\nengine = \"ast-grep\"\ncheck = \"rule.yml\"\nfix = \"f\"\nparams = { resolve = \"a/b/ccting.json\" }";
+    let rule = &RuleFile::parse(text, Path::new(".")).unwrap().rules[0];
+    let at = ReadsAt {
+        folder: Path::new("/h/r/app"), top: Path::new("/h/r"), files: &[],
+        fs: &FakeFiles::new().with_file("/h/r/app/a/b/ccting.json", b"\xff\xfe"), env: &|_| None,
+    };
+    let expected = if cfg!(windows) {
+        r"/h/r/app\a\b\ccting.json: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    } else {
+        "/h/r/app/a/b/ccting.json: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    };
+    assert_eq!(ast_grep_reads(rule, &at), Err(expected.into()));
+}

@@ -32,3 +32,19 @@ fn hadolint_reads_lists_applicable_configs() {
         assert_eq!(got, want, "{config:?} {present:?}");
     }
 }
+
+#[test]
+fn hadolint_reads_explicit_config_nested_unreadable() {
+    let mut rule = Rule::new("r", Engine::Hadolint, "DL3008");
+    rule.config = Some("a/b/own.yml".into());
+    let at = ReadsAt {
+        folder: Path::new("/h/r/app"), top: Path::new("/h/r"), files: &[],
+        fs: &FakeFiles::new().with_file("/h/r/app/a/b/own.yml", b"\xff\xfe"), env: &|_| None,
+    };
+    let expected = if cfg!(windows) {
+        r"/h/r/app\a\b\own.yml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    } else {
+        "/h/r/app/a/b/own.yml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    };
+    assert_eq!(hadolint_reads(&rule, &at), Err(expected.into()));
+}

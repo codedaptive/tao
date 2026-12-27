@@ -40,3 +40,19 @@ fn yamllint_reads_lists_the_base_config() {
         assert_eq!(got, want, "{label}");
     }
 }
+
+#[test]
+fn yamllint_reads_explicit_config_nested_unreadable() {
+    let mut rule = Rule::new("r", Engine::Yamllint, "truthy");
+    rule.config = Some("a/b/own.yml".into());
+    let at = ReadsAt {
+        folder: Path::new("/h/r/app"), top: Path::new("/h/r"), files: &[],
+        fs: &FakeFiles::new().with_file("/h/r/app/a/b/own.yml", b"\xff\xfe"), env: &|_| None,
+    };
+    let expected = if cfg!(windows) {
+        r"/h/r/app\a\b\own.yml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    } else {
+        "/h/r/app/a/b/own.yml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    };
+    assert_eq!(yamllint_reads(&rule, &at), Err(expected.into()));
+}

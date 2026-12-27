@@ -27,7 +27,7 @@ pub(crate) fn clippy_reads(rule: &Rule, at: &ReadsAt) -> Result<Vec<PathBuf>, St
         return Ok(paths);
     }
     if let Some(dir) = (at.env)(CLIPPY_CONF_DIR) {
-        roots = BTreeSet::from([root.join(dir)]);
+        roots = BTreeSet::from([crate::joined_unless_rooted::joined_unless_rooted(&root, &dir)]);
     }
     let configs = roots.iter().filter_map(|start| {
         start.ancestors().flat_map(|dir| [dir.join(".clippy.toml"), dir.join("clippy.toml")])

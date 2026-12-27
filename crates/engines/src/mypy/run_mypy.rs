@@ -21,7 +21,7 @@ pub(crate) fn run_mypy(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -
     let kept: Vec<PathBuf> =
         files.into_iter().filter(|file| rule.applies(&RelPath::from_path(file))).collect();
     let config = match &rule.config {
-        Some(config) => Some(folder.join(config)),
+        Some(config) => Some(crate::joined_unless_rooted::joined_unless_rooted(folder, config)),
         None => mypy_config(
             folder,
             &repo_top(folder, host.ports).unwrap_or_else(|_| folder.to_path_buf()),

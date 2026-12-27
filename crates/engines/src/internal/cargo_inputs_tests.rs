@@ -104,3 +104,18 @@ fn cargo_inputs_cases() {
         assert_eq!(cargo_inputs(&at, Path::new("/repo/work"), &[]), Ok(want), "{name}");
     }
 }
+
+#[test]
+fn cargo_inputs_home_nested_unreadable() {
+    let at = ReadsAt {
+        folder: Path::new("/repo/pkg"), top: Path::new("/repo"), files: &[],
+        fs: &FakeFiles::new().with_file("/repo/pkg/u/h/.cargo/config.toml", b"\xff\xfe"),
+        env: &|key| (key == crate::HOME_VAR).then(|| "u/h".into()),
+    };
+    let expected = if cfg!(windows) {
+        r"/repo/pkg\u\h\.cargo\config.toml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    } else {
+        "/repo/pkg/u/h/.cargo/config.toml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    };
+    assert_eq!(cargo_inputs(&at, at.folder, &[]), Err(expected.into()));
+}

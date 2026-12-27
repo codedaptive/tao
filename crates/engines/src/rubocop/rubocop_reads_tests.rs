@@ -91,3 +91,36 @@ fn rubocop_reads_lists_applicable_configs() {
         }
     }
 }
+
+#[test]
+fn rubocop_reads_ancestor_nested_unreadable() {
+    let rule = rules::Rule::new("r", rules::Engine::Rubocop, "Lint/UselessAssignment");
+    let at = ReadsAt {
+        folder: Path::new("/repo/pkg"), top: Path::new("/repo"), files: &[RelPath::new("a/b/c.rb")],
+        fs: &FakeFiles::new().with_file("/repo/pkg/a/b/.rubocop.yml", b"\xff\xfe"),
+        env: &|_| None,
+    };
+    let expected = if cfg!(windows) {
+        r"/repo/pkg\a\b\.rubocop.yml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    } else {
+        "/repo/pkg/a/b/.rubocop.yml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    };
+    assert_eq!(rubocop_reads(&rule, &at), Err(expected.into()));
+}
+
+#[test]
+fn rubocop_reads_explicit_config_nested_unreadable() {
+    let mut rule = Rule::new("r", Engine::Rubocop, "Lint/UselessAssignment");
+    rule.config = Some("a/b/own.yml".into());
+    let at = ReadsAt {
+        folder: Path::new("/repo/pkg"), top: Path::new("/repo"), files: &[],
+        fs: &FakeFiles::new().with_file("/repo/pkg/a/b/own.yml", b"\xff\xfe"),
+        env: &|_| None,
+    };
+    let expected = if cfg!(windows) {
+        r"/repo/pkg\a\b\own.yml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    } else {
+        "/repo/pkg/a/b/own.yml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    };
+    assert_eq!(rubocop_reads(&rule, &at), Err(expected.into()));
+}

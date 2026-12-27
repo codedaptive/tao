@@ -119,3 +119,21 @@ fn run_detekt_temp_failures() {
         });
     }
 }
+
+#[test]
+fn run_detekt_nested_config_with_comma_is_rejected() {
+    let folder = Path::new(FAKE_TOP);
+    let repo = fake_copy(&["Demo.kt"]);
+    let files = FakeFiles::new().with_file(folder.join("Demo.kt"), "");
+    let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
+    let mut rule = Rule::new("magic", Engine::Detekt, "MagicNumber");
+    rule.config = Some("a/b/own,extra.yml".into());
+    let expected = if cfg!(windows) {
+        r"cannot give detekt the path C:/work\a\b\own,extra.yml: detekt splits its paths on `,` and `;`"
+    } else {
+        "cannot give detekt the path /work/a/b/own,extra.yml: detekt splits its paths on `,` and `;`"
+    };
+    check_host(ports, None, |host| {
+        assert_eq!(run_detekt(&DETEKT, &rule, folder, host), Err(Stop::Failed { code: None, stderr: expected.into() }));
+    });
+}

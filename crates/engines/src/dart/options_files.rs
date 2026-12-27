@@ -123,7 +123,7 @@ fn followed(
 
 fn resolved(target: &str, from: &Path, root: &Path, files: &dyn Files) -> Result<PathBuf, Stop> {
     if !target.starts_with("package:") {
-        return Ok(from.with_file_name(target));
+        return Ok(crate::joined_unless_rooted::joined_unless_rooted(from.parent().unwrap_or(Path::new("")), target));
     }
     let config = root.join(".dart_tool").join("package_config.json");
     let not_resolved = |what: String| Stop::NotAvailable {

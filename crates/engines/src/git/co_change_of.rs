@@ -9,6 +9,7 @@ use crate::rel_to_folder::rel_to_folder;
 use crate::repo_top::repo_top;
 use crate::types::Stop;
 use ports::{ChangeKind, Changes, ChangesSince};
+use program_path::joined_parts;
 use rules::RelPath;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -44,7 +45,7 @@ pub(crate) fn co_change_of(
         .map(|(rel, kind)| {
             let line = match first.get(&rel) {
                 Some(line) => Some(*line),
-                None if untracked_rel.contains(&rel) && keep(&rel) => untracked_line(&top, &folder.join(rel.as_str()), ports.files)?,
+                None if untracked_rel.contains(&rel) && keep(&rel) => untracked_line(&top, &joined_parts(folder, rel.as_str()), ports.files)?,
                 None => None,
             };
             Ok((rel, line, kind))

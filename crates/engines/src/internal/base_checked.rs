@@ -6,6 +6,7 @@ use crate::git_stop::git_stop;
 use crate::listing_failed::listing_failed;
 use crate::make_base_copy::make_base_copy;
 use crate::repo_top::repo_top;
+use crate::joined_unless_rooted::joined_unless_rooted;
 use crate::rule_folder::rule_folder;
 use crate::run_in_copy::run_in_copy;
 use crate::stopped::stopped;
@@ -47,7 +48,8 @@ fn base_place(
 ) -> Result<(PathBuf, PathBuf, Oid, Vec<RelPath>), Stop> {
     let unresolved =
         |path: &Path, err: ports::FileError| failed(format!("cannot resolve the folder {}: {err}", path.display()));
-    let folder = rule_folder(picked, repo, ports.files).map_err(|err| unresolved(&repo.join(&picked.folder), err))?;
+    let folder = rule_folder(picked, repo, ports.files)
+        .map_err(|err| unresolved(&joined_unless_rooted(repo, &picked.folder.to_string_lossy()), err))?;
     let relative = |root: &Path| {
         folder.strip_prefix(root)
             .map_err(|_| failed(format!("the rule file's folder {} is not in the repository", folder.display())))

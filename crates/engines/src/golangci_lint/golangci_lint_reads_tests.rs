@@ -70,3 +70,19 @@ fn golangci_lint_reads_cases() {
         check("", &paths.iter().map(String::as_str).collect::<Vec<_>>(), FakeFiles::new(), Ok(&[&format!("/repo/pkg/{picked}")]));
     }
 }
+
+#[test]
+fn golangci_lint_reads_home_nested_unreadable() {
+    let rule = rules::Rule::new("r", rules::Engine::GolangciLint, "govet");
+    let at = ReadsAt {
+        folder: Path::new("/repo/pkg"), top: Path::new("/repo"), files: &[],
+        fs: &FakeFiles::new().with_file("/repo/pkg/u/h/.golangci.yml", b"\xff\xfe"),
+        env: &|key| (key == crate::HOME_VAR).then(|| "u/h".into()),
+    };
+    let expected = if cfg!(windows) {
+        r"/repo/pkg\u\h\.golangci.yml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    } else {
+        "/repo/pkg/u/h/.golangci.yml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    };
+    assert_eq!(golangci_lint_reads(&rule, &at), Err(expected.into()));
+}

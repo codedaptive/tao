@@ -175,3 +175,20 @@ fn the_check_run_covers_the_module_or_runs_nothing_with_no_go_package_under_the_
     assert_eq!(run_golangci_lint(&GOLANGCI_LINT, &file.rules[0], folder, &host), Ok(vec![]), "{case}");
     assert_eq!(seen.into_inner(), [names.map(|name| OsString::from(format!("./{name}")))], "{case}");
 }
+
+#[test]
+fn run_golangci_lint_explicit_config_nested_unreadable() {
+    let files = ports_fakes::FakeFiles::new().with_file("/repo/a/b/own.yml", b"\xff\xfe");
+    let ports = crate::EnginePorts { files: &files, ..crate::fake_ports::fake_ports() };
+    let mut rule = rules::Rule::new("r", rules::Engine::GolangciLint, "govet");
+    rule.config = Some("a/b/own.yml".into());
+    let expected = if cfg!(windows) {
+        r"golangci-lint config `a\b\own.yml` cannot be read: not UTF-8 text"
+    } else {
+        "golangci-lint config `a/b/own.yml` cannot be read: not UTF-8 text"
+    };
+    crate::check_host::check_host(ports, None, |host| {
+        assert_eq!(run_golangci_lint(&GOLANGCI_LINT, &rule, Path::new("/repo"), host),
+            Err(Stop::Failed { code: None, stderr: expected.into() }));
+    });
+}

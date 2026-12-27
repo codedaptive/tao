@@ -94,3 +94,20 @@ fn git_absent_fails_each_non_git_rule_and_leaves_git_rules_not_available() {
         assert_eq!(got, [&unavailable("ruff", Engine::Ruff), &git_rule], "{name}");
     }
 }
+
+#[test]
+fn base_checked_nested_missing() {
+    let repo = Path::new(if cfg!(windows) { r"C:\work" } else { "/work" });
+    let mut file = RuleFile::new("a/b".into());
+    file.rules.push(Rule::new("first", Engine::Ruff, "E711"));
+    let ports = EnginePorts { files: &FakeFiles::new(), ..fake_ports() };
+    let checked = base_checked(&file, repo, &[], "HEAD", ports, &mut std::io::sink());
+    let expected = if cfg!(windows) {
+        r"cannot resolve the folder C:\work\a\b: no such file or folder"
+    } else {
+        "cannot resolve the folder /work/a/b: no such file or folder"
+    };
+    assert_eq!(checked.runs[0].outcome, RuleOutcome::Failed {
+        rule: "first".into(), engine: Engine::Ruff, code: None, stderr: expected.into(), errors: vec![],
+    });
+}

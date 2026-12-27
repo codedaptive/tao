@@ -11,7 +11,7 @@ const FOLDER: &str = "/w/repo";
 #[test]
 fn options_file_why_cases() {
     let cjs = Path::new("docs").join(".markdownlint-cli2.cjs").display().to_string();
-    let api = Path::new("docs/api").join(".markdownlint-cli2.yaml").display().to_string();
+    let api = Path::new("docs").join("api").join(".markdownlint-cli2.yaml").display().to_string();
     let rows: [(&str, &[&str], &[&str], Option<&str>); 9] = [
         ("none", &["a.md"], &[], None),
         ("in the folder", &["a.md"], &[".markdownlint-cli2.jsonc"], Some(".markdownlint-cli2.jsonc")),
@@ -22,8 +22,6 @@ fn options_file_why_cases() {
             Some(".markdownlint-cli2.mjs")),
         ("in a sibling folder", &["docs/a.md"], &["other/.markdownlint-cli2.jsonc"], None),
         ("below the checked file", &["docs/a.md"], &["docs/sub/.markdownlint-cli2.jsonc"], None),
-        // The parent's file under both spellings a probe could build: the absolute one replaces FOLDER in the join
-        // below (`folder.parent()`), and `../` stays a `..` component (`folder.join("..")`).
         ("above the folder", &["a.md"], &["/w/.markdownlint-cli2.jsonc", "../.markdownlint-cli2.jsonc"], None),
     ];
     for (label, files, present, expected) in rows {
@@ -40,4 +38,17 @@ fn options_file_why_cases() {
             ),
         }
     }
+}
+
+#[test]
+fn options_file_why_nested_path() {
+    let why = options_file_why(Path::new(FOLDER), &["a/b/c.md".into()], &|path| {
+        path == Path::new("/w/repo/a/b/.markdownlint-cli2.yaml")
+    });
+    let expected = if cfg!(windows) {
+        r"markdownlint-cli2 options file a\b\.markdownlint-cli2.yaml "
+    } else {
+        "markdownlint-cli2 options file a/b/.markdownlint-cli2.yaml "
+    };
+    assert!(why.as_ref().is_some_and(|text| text.starts_with(expected)), "{why:?}");
 }

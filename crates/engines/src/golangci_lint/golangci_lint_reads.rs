@@ -9,7 +9,7 @@ pub(crate) fn golangci_lint_reads(rule: &Rule, at: &ReadsAt) -> Result<Vec<PathB
     if rule.config.is_some() {
         return Ok(Vec::new());
     }
-    let home = (at.env)(HOME_VAR).map(|dir| at.folder.join(dir));
+    let home = (at.env)(HOME_VAR).map(|dir| crate::joined_unless_rooted::joined_unless_rooted(at.folder, &dir));
     held_reads(at.folder.ancestors().chain(home.as_deref())
         .flat_map(|dir| ["json", "toml", "yaml", "yml"].map(|ext| dir.join(format!(".golangci.{ext}"))))
         .find(|path| config_there(path, at.fs)), at.fs)

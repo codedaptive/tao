@@ -9,7 +9,7 @@ pub(crate) fn actionlint_config(
     exists: &dyn Fn(&Path) -> bool,
 ) -> Option<PathBuf> {
     if let Some(config) = rule_config {
-        return Some(folder.join(config));
+        return Some(crate::joined_unless_rooted::joined_unless_rooted(folder, config));
     }
     CONFIG_NAMES.iter().map(|name| top.join(".github").join(name)).find(|path| exists(path))
 }

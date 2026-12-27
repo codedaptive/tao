@@ -30,7 +30,7 @@ pub(crate) fn run_detekt(entry: &Entry, rule: &Rule, folder: &Path, host: &Host)
     let kept: Vec<PathBuf> =
         files.into_iter().filter(|file| rule.applies(&RelPath::from_path(file))).collect();
     let config = match &rule.config {
-        Some(config) => Some(folder.join(config)),
+        Some(config) => Some(crate::joined_unless_rooted::joined_unless_rooted(folder, config)),
         None => {
             let own = folder.join("detekt.yml");
             is_file_at(host.ports.files, &own).map_err(|err| failed(unreadable_why(&own, &err)))?.then_some(own)

@@ -247,3 +247,17 @@ fn options_files_cases() {
     }
     assert!(failed.is_empty(), "failed rows: {failed:?}");
 }
+
+#[test]
+fn options_files_nested_include_unreadable() {
+    let top = Path::new(FAKE_TOP).join("repo");
+    let files = FakeFiles::new()
+        .with_file(top.join("analysis_options.yaml"), "include: sub/deeper/inc.yaml\n")
+        .with_file(top.join("sub/deeper/inc.yaml"), b"\xff\xfe");
+    let expected = if cfg!(windows) {
+        r"C:/work\repo\sub\deeper\inc.yaml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    } else {
+        "/work/repo/sub/deeper/inc.yaml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    };
+    assert_eq!(options_files(&top, &top, &top, &files), Err(Stop::Failed { code: None, stderr: expected.into() }));
+}

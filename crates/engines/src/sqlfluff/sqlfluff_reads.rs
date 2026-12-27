@@ -18,7 +18,7 @@ pub(crate) fn sqlfluff_reads(_rule: &Rule, at: &ReadsAt) -> Result<Vec<PathBuf>,
         reads.extend(configs(&at.top.join("Library").join("Application Support").join("sqlfluff")));
         #[cfg(windows)]
         if let Some(local) = (at.env)(crate::var_names::LOCALAPPDATA) {
-            reads.extend(configs(&at.folder.join(local).join("sqlfluff").join("sqlfluff")));
+            reads.extend(configs(&crate::joined_unless_rooted::joined_unless_rooted(at.folder, &local).join("sqlfluff").join("sqlfluff")));
         }
     }
     let mut dirs: BTreeSet<_> = at.folder.ancestors().take_while(|dir| dir.starts_with(at.top)).map(Path::to_path_buf).collect();

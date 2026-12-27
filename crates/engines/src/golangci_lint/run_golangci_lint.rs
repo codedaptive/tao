@@ -19,7 +19,7 @@ pub(crate) fn run_golangci_lint(entry: &Entry, rule: &Rule, folder: &Path, host:
         return Err(Stop::NoFiles { why: NO_FILE_UNDER_PATHS_WHY.to_string() });
     }
     let config = match &rule.config {
-        Some(name) => Some(folder.join(name)),
+        Some(name) => Some(crate::joined_unless_rooted::joined_unless_rooted(folder, name)),
         None => {
             let at = ReadsAt {
                 folder,

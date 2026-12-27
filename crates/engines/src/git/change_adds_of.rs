@@ -6,6 +6,7 @@ use crate::is_regular_file::is_regular_file;
 use crate::repo_top::repo_top;
 use crate::types::Stop;
 use ports::ChangeKind;
+use program_path::joined_parts;
 use rules::RelPath;
 use std::collections::BTreeMap;
 use std::ops::Range;
@@ -26,7 +27,7 @@ pub(crate) fn change_adds_of(
         if !keep(&rel) {
             continue;
         }
-        let path = folder.join(rel.as_str());
+        let path = joined_parts(folder, rel.as_str());
         if !is_regular_file(&top, &path, ports.files) {
             continue;
         }

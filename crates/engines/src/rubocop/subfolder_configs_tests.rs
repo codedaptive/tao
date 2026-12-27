@@ -29,3 +29,13 @@ fn subfolder_configs_returns_the_nearest_config_folders_in_scope_once_in_order()
     }
     assert!(failed.is_empty(), "failed rows (name, got, want): {failed:?}");
 }
+
+#[test]
+fn subfolder_configs_nested_separators() {
+    let rule = rules::Rule::new("r", rules::Engine::Rubocop, "Lint/UselessAssignment");
+    let dirs = subfolder_configs(&[RelPath::new("a/b/c.rb")], &rule, &[], Path::new("/repo/pkg"), &|path| {
+        path == Path::new("/repo/pkg/a/b/.rubocop.yml")
+    });
+    let expected = if cfg!(windows) { r"/repo/pkg\a\b" } else { "/repo/pkg/a/b" };
+    assert_eq!(dirs.iter().map(|p| p.to_str().unwrap()).collect::<Vec<_>>(), [expected]);
+}

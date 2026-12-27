@@ -7,7 +7,7 @@ use std::path::PathBuf;
 
 pub(crate) fn mypy_reads(rule: &Rule, at: &ReadsAt) -> Result<Vec<PathBuf>, String> {
     let config = match &rule.config {
-        Some(config) => Some(at.folder.join(config)),
+        Some(config) => Some(crate::joined_unless_rooted::joined_unless_rooted(at.folder, config)),
         None => mypy_config(at.folder, at.top, &|path| held_or_why(path, at.fs))?,
     };
     held_reads(config, at.fs)

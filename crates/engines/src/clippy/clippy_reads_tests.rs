@@ -104,3 +104,20 @@ fn clippy_reads_cases() {
         assert_eq!(got, want, "{present:?} {failing_look:?}");
     }
 }
+
+#[test]
+fn clippy_reads_conf_dir_nested_unreadable() {
+    let rule = rules::Rule::new("r", rules::Engine::Clippy, "clippy::excessive_nesting");
+    let at = ReadsAt {
+        folder: Path::new("/repo/pkg"), top: Path::new("/repo"), files: &[],
+        fs: &FakeFiles::new().with_file("/repo/pkg/Cargo.toml", "")
+            .with_file("/repo/pkg/cfg/clippy/.clippy.toml", b"\xff\xfe"),
+        env: &|key| (key == "CLIPPY_CONF_DIR").then(|| "cfg/clippy".into()),
+    };
+    let expected = if cfg!(windows) {
+        r"/repo/pkg\cfg\clippy\.clippy.toml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    } else {
+        "/repo/pkg/cfg/clippy/.clippy.toml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    };
+    assert_eq!(clippy_reads(&rule, &at), Err(expected.into()));
+}

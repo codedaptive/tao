@@ -20,7 +20,7 @@ pub(crate) fn subfolder_configs(
             continue;
         }
         for rel in file.ancestors().skip(1).take_while(|rel| !rel.as_os_str().is_empty()) {
-            let dir = folder.join(rel);
+            let dir = program_path::joined_parts(folder, &rel.to_string_lossy());
             if is_file(&dir.join(".rubocop.yml")) {
                 dirs.insert(dir);
                 break;

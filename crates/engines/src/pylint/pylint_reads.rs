@@ -54,10 +54,10 @@ fn candidates(at: &ReadsAt) -> Vec<(PathBuf, Counts)> {
 }
 
 fn user_files(at: &ReadsAt) -> Vec<PathBuf> {
-    if let Some(path) = (at.env)(PYLINTRC).map(|name| at.folder.join(name)).filter(|path| config_there(path, at.fs)) {
+    if let Some(path) = (at.env)(PYLINTRC).map(|name| crate::joined_unless_rooted::joined_unless_rooted(at.folder, &name)).filter(|path| config_there(path, at.fs)) {
         return vec![path];
     }
-    let home = (at.env)(HOME).filter(|home| home != "/root" && home != "~").map(|home| at.folder.join(home));
+    let home = (at.env)(HOME).filter(|home| home != "/root" && home != "~").map(|home| crate::joined_unless_rooted::joined_unless_rooted(at.folder, &home));
     home.into_iter().flat_map(|home| [home.join(".pylintrc"), home.join(".config").join("pylintrc")]).collect()
 }
 

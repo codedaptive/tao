@@ -9,6 +9,7 @@ use crate::rel_to_folder::rel_to_folder;
 use crate::repo_top::repo_top;
 use crate::too_many_lines::too_many_lines;
 use crate::types::Stop;
+use program_path::joined_parts;
 use rules::RelPath;
 use std::ops::Range;
 use std::path::Path;
@@ -37,7 +38,7 @@ pub(crate) fn change_of(
         .collect();
     for path in untracked_listed(&top, ports)? {
         let Some(rel) = rel_to_folder(&top, folder, &path.to_string_lossy()).filter(|rel| keep(rel)) else { continue };
-        let full = top.join(&path);
+        let full = path.to_str().map_or_else(|| top.join(&path), |text| joined_parts(&top, text));
         if !is_regular_file(&top, &full, ports.files) {
             continue;
         }

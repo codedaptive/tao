@@ -11,7 +11,7 @@ const CONFIG_NAMES: [&str; 6] =
 pub(crate) fn repo_config(rule_config: Option<&str>, folder: &Path, exists: &dyn Fn(&Path) -> bool) -> Option<PathBuf> {
     let folder = strip_verbatim_disk(folder);
     if let Some(config) = rule_config {
-        return Some(folder.join(config));
+        return Some(crate::joined_unless_rooted::joined_unless_rooted(&folder, config));
     }
     CONFIG_NAMES.iter().map(|name| folder.join(name)).find(|path| exists(path))
 }

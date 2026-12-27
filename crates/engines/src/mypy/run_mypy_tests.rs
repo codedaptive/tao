@@ -74,3 +74,21 @@ fn run_mypy_refuses_an_oversized_file_list_before_launch() {
         }));
     });
 }
+
+#[test]
+fn run_mypy_explicit_config_nested_unreadable() {
+    let folder = Path::new(FAKE_TOP);
+    let repo = fake_copy(&["a.py"]);
+    let files = FakeFiles::new().with_file(folder.join("a.py"), "").with_file(folder.join("a/b/own.ini"), b"\xff\xfe");
+    let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
+    let mut rule = Rule::new("types", Engine::Mypy, "assignment");
+    rule.config = Some("a/b/own.ini".into());
+    let expected = if cfg!(windows) {
+        r"mypy config a\b\own.ini cannot be read: not UTF-8 text"
+    } else {
+        "mypy config a/b/own.ini cannot be read: not UTF-8 text"
+    };
+    check_host(ports, None, |host| {
+        assert_eq!(run_mypy(&MYPY, &rule, folder, host), Err(Stop::Failed { code: None, stderr: expected.into() }));
+    });
+}

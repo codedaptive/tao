@@ -6,7 +6,10 @@ use rules::{RelPath, Rule};
 use std::path::Path;
 
 pub(crate) fn rule_reads(rule: &Rule, at: &ReadsAt) -> Result<Vec<RelPath>, String> {
-    let config = held_reads(rule.config.iter().map(|name| at.folder.join(name)), at.fs)?;
+    let config = held_reads(
+        rule.config.iter().map(|name| crate::joined_unless_rooted::joined_unless_rooted(at.folder, name)),
+        at.fs,
+    )?;
     let mut reads: Vec<_> = config.into_iter().chain(engine_reads(rule, at)?)
         .filter_map(|path| {
             let raw = path.to_string_lossy();

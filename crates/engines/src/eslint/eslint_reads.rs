@@ -13,11 +13,11 @@ const CONFIG_NAMES: [&str; 6] = [
 pub(crate) fn eslint_reads(rule: &Rule, at: &ReadsAt) -> Result<Vec<PathBuf>, String> {
     let mut reads = BTreeSet::from([at.folder.join("eslint-suppressions.json")]);
     if let Some(config) = &rule.config {
-        reads.insert(at.folder.join(config));
+        reads.insert(crate::joined_unless_rooted::joined_unless_rooted(at.folder, config));
     } else {
         let dirs: BTreeSet<_> = at.files.iter().filter_map(|file| Path::new(file.as_str()).parent()).collect();
         for dir in dirs {
-            reads.extend(at.folder.join(dir).ancestors().find_map(|ancestor| {
+            reads.extend(program_path::joined_parts(at.folder, &dir.to_string_lossy()).ancestors().find_map(|ancestor| {
                 CONFIG_NAMES.iter().map(|name| ancestor.join(name)).find(|path| config_there(path, at.fs))
             }));
         }
