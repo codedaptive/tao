@@ -197,7 +197,13 @@ exit code: that is report's and cli's.
       ast_grep_rule_outside_folder)`. When set, a `check` path that is absolute or climbs with `..` is read where it
       points: a relative one is joined to the rule file's folder, with `..` resolved as text. The walk starts at the
       YAML's own folder made canonical (`Files::resolve_dir`), so links above that folder are followed once, there, as
-      they are above the rule file's folder for a path inside.
+      they are above the rule file's folder for a path inside. That covers a link in the part the path climbs
+      through.
+      - The absolute-path why, `ast-grep rule <check> is an absolute path: a check names a file inside the rule
+        file's folder`, is this refusal too. It also ends `(override: ast_grep_rule_outside_folder)` (engines #18379).
+      - A path that climbs out and, resolved as text, comes back inside the rule file's folder is read as a path
+        inside: walked from the rule file's folder, following no link unless `ast_grep_rule_through_links` is set.
+      - On Windows a drive path (`C:\rules\x.yml`) is read like any absolute path. One Windows-only row proves it.
     - **`ast_grep_rule_through_links`.** Refused: `ast-grep rule <check> meets a link: cctao opens a rule YAML without
       following links (override: ast_grep_rule_through_links)`. When set, the YAML is opened following every link on
       its path and at the YAML itself. What it reaches must still be a regular file, and must still lie inside the
@@ -206,6 +212,9 @@ exit code: that is report's and cli's.
     - **`ast_grep_rule_hard_linked`.** Refused: `ast-grep rule <check> has more than one hard link: cctao reads a rule
       YAML only when its folder holds the only link (override: ast_grep_rule_hard_linked)`. When set, a YAML with
       more than one hard link is read. It must still be a regular file, opened as the two settings above say.
+    - The settings cover every rule YAML cctao reads for an ast-grep rule of that rule file, the `resolve` config
+      included (engines #18379). It goes through the same read, so its why, `cannot read resolve config <config>:
+      <why>`, carries the same ending.
     - Each setting set in the rule file is listed in the report's `overrides_in_force`, with the rule file as its
       file (SPEC-report).
     - Tests: each refusal is tested with its setting unset (Failed, the why naming the setting) and set (the YAML is

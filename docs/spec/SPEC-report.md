@@ -153,6 +153,10 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
   counts line is unchanged. Text prints one line per entry after the `uncertain:` lines, `override in force:
   <setting> (<file>)`. An entry never sets an exit code. Entries are sorted by setting, then by
   file, so the same input gives the same report.
+  - The file is named as cctao found it, not resolved (Coord-cli #18376). For the rule file this is the path the
+    check's Problems and its `next:` line already name: `--rules` joined to the current folder as given, a `..`
+    kept, or `tao.toml` at the git top. For the user's config it is `.config/cctao/config.toml` under the home
+    folder's variable.
   - **Interface:** `report::OverrideInForce { setting: String, file: String }` (Debug, Clone, PartialEq, Eq,
     Serialize) is one entry. cli adds the list with `Report::with_overrides(self, Vec<OverrideInForce>) -> Report`,
     which sets `overrides_in_force` and changes nothing else.

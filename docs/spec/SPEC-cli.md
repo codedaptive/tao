@@ -398,8 +398,10 @@ Bob's outside review (2026-12-02): "The local savings/telemetry file: an obvious
     - `state folder: <path>`;
     - `recording: on|off (turn off: cctao state off)` or `(turn on: cctao state on)`;
     - `config: <path>` with `(missing: defaults)` when it is;
-    - `overrides: <setting>, ...` naming the user's config's settings in force in name order, `overrides: none`
-      with none, or `overrides: not applied: <why>` when the config is not trusted (ADR 0144);
+    - `overrides: <setting>, ...` naming the user's config's settings in force in name order, or `overrides: none`
+      with none (ADR 0144). `cctao state` checks no repository, so the config it reads is always trusted: with no
+      home folder it shows no config, and with one that is not absolute it stops first (SPEC-platforms). So it has
+      no not-applied form (ADR 0147);
     - then one line per kind of file:
       - `savings log: <path>, <lines> lines, <size>[, older <size>], last <time>`, then `  each line: time,
         folder, verb, output and baseline tokens, session`;
@@ -423,8 +425,8 @@ Bob's outside review (2026-12-02): "The local savings/telemetry file: an obvious
     after the path, a file or folder not there says `(none)`, and one refused (a link, or not a regular file) says
     `(not read: <why>)` in place of its size. The `each line:` lines always print.
   - `--json`: one object with the same facts, `{"state_folder", "recording", "config", "overrides", "savings",
-    "telemetry", "sessions", "installed", "imports", "bound"}`. `overrides` is `{"in_force": ["<setting>", ...],
-    "not_applied": "<why>"|null}`. Each file is `{"path", "bytes", "lines", "last"}`; a log
+    "telemetry", "sessions", "installed", "imports", "bound"}`. `overrides` is `{"in_force": ["<setting>", ...]}`
+    (ADR 0147). Each file is `{"path", "bytes", "lines", "last"}`; a log
     adds `older_bytes`, the size of its `<name>.1`, which for `imports` is always null.
   - No home folder: `state folder: none (no <HOME|USERPROFILE> set): cctao keeps nothing`, exit 0; in JSON
     `recording` is false, `bound` is given as always, and every other key is null, `overrides` included
