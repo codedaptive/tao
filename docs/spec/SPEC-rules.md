@@ -62,9 +62,15 @@ expires = "2027-03-31"           # required: the last day it holds, in UTC (Tao 
   must be a setting a rule file may set, and none exists yet. A key that names a setting of the user's config
   (`records_through_links`, `install_record_through_links`, `config_through_link`) is a Problem at the key: what
   "`<key>` guards the user's home folder, so a rule file cannot set it", fix "Set it under [refusal_overrides] in
-  your own ~/.config/cctao/config.toml, or remove it here." Any other key is an unknown key. A value other than
-  `true` or `false` is a Problem at the value. `RuleFile::refusal_overrides() -> Vec<String>` gives the settings set
-  to `true`, in name order.
+  your own ~/.config/cctao/config.toml, or remove it here." Any other key is a Problem at the key: what "unknown key
+  `<key>` in [refusal_overrides]", fix "Remove it." A value other than `true` or `false` is a Problem at the value,
+  beside the key's own, so such a value under a home setting or an unknown key gives two Problems.
+  `RuleFile::refusal_overrides() -> Vec<String>` gives the settings set to `true`, in name order.
+  - **`rules::HomeSetting`** (ADR 0144) is the one home of the user's config's setting names (house rule 1): `enum
+    HomeSetting { ConfigThroughLink, InstallRecordThroughLinks, RecordsThroughLinks }`, in name order, with
+    `HomeSetting::ALL` in the same order, `name(self) -> &'static str` (`config_through_link`,
+    `install_record_through_links`, `records_through_links`) and `from_name(&str) -> Option<HomeSetting>`. rules' check of `[refusal_overrides]` and cli's reader of the
+    user's config both take the names from it.
 - **Matching keeps case** (ADR 0140). The globs in those four places, and an exception's `path`, match a path with
   its case as written, on every file system: `src/**` does not match `Src/main.rs`, even on a case-insensitive
   volume. So a check gives the same answer on a Mac and in CI.
