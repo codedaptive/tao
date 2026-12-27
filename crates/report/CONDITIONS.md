@@ -43,7 +43,7 @@ Each public function, one line per condition, with the test that checks it.
 - the base filter runs before exceptions: tests/new_only.rs::base_filter_precedes_exception_matching
 - a folder outside the repository is ReportError::Folder; a base naming no commit is ReportError::Vcs: tests/new_only.rs::new_report_with_base_errors; the why text of each refusal, and a failed Repo::top: see top_and_folder(...)
 - with a base, a failed untracked_entries is ReportError::Vcs with that RepoError: build/build_report_with_no_files_checked_tests.rs::a_failed_untracked_listing_is_vcs
-- in the added-lines mode a changed file with no added lines and a finding gives one uncertain entry and counts 1; the finding is dropped: ::changed_finding_without_added_lines_is_listed_as_uncertain; which files and rules: see uncertain_without_added(...)
+- in the added-lines mode a changed file with no added lines and a finding gives one uncertain entry and counts 1; the finding is dropped; a watch rule's and an out-of-play rule's findings there give none: ::changed_finding_without_added_lines_is_listed_as_uncertain; which files and rules: see uncertain_without_added(...)
 - a failed changes or added_lines question: see added_since(...)
 - exceptions, ordering, counts, expired, record and watch rules: see assemble_report_checked(...)
 
@@ -108,7 +108,7 @@ Each public function, one line per condition, with the test that checks it.
 - each file's runs become its half-open ranges, as given; a file that only lost lines has none; several paths, or none: base/ranges_by_path_tests.rs::ranges_by_path_preserves_files_and_runs
 
 ## uncertain_without_added(findings, changes, added, folder, left_out)
-- one entry per (path, rule) for a non-git finding in a changed, non-added file with no or an empty added range; a ranged, added or untracked file, a git finding, and a watch or out-of-play rule give none; renames count; a subfolder rule file re-roots and keeps the finding's path; sorted by path then rule: base/uncertain_without_added_tests.rs::uncertain_without_added_selects_unique_sorted_changed_findings
+- one entry per (path, rule) for a non-git finding in a changed or renamed file (not added, not deleted) with no or an empty added range; a ranged, added or untracked file, a deleted file, a git finding, and a watch or out-of-play rule give none; renames count; a subfolder rule file re-roots and keeps the finding's path; sorted by path then rule: base/uncertain_without_added_tests.rs::uncertain_without_added_selects_unique_sorted_changed_findings
 
 ## slash_joined(path)
 - components are joined with '/': base/slash_joined_tests.rs::joins_path_components_with_slashes

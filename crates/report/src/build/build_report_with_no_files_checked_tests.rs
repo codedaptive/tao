@@ -50,12 +50,20 @@ fn changed_finding_without_added_lines_is_listed_as_uncertain() {
         });
     let mut rules = RuleFile::new(top.clone());
     rules.rules.push(Rule::new("r", Engine::Clippy, "lint"));
+    rules.rules.push(Rule { severity: Severity::Watch, ..Rule::new("watch", Engine::Clippy, "lint") });
+    rules.rules.push(Rule::new("out", Engine::Clippy, "lint"));
     let finding = Finding::new("r", (Engine::Clippy, Kind::Quality, Severity::Error), RelPath::new("a.rs"), 1, None, "w", "f");
+    let watch = Finding::new("watch", (Engine::Clippy, Kind::Quality, Severity::Error), RelPath::new("a.rs"), 1, None, "w", "f");
+    let out = Finding::new("out", (Engine::Clippy, Kind::Quality, Severity::Error), RelPath::new("a.rs"), 1, None, "w", "f");
     let report = build_report_with_no_files_checked(
         &rules,
-        vec![("r".into(), RuleOutcome::Findings(vec![finding]))],
+        vec![
+            ("r".into(), RuleOutcome::Findings(vec![finding])),
+            ("watch".into(), RuleOutcome::Findings(vec![watch])),
+            ("out".into(), RuleOutcome::Findings(vec![out])),
+        ],
         Some((&top, &Oid::parse(revision).unwrap())),
-        vec![],
+        vec![("out".into(), "nothing".into())],
         &ApprovalCheck::default(),
         &ReportPorts { repo: &repo, files: &FakeFiles::new().with_folder(&top), clock: &FakeClock::new(0) },
     ).unwrap();

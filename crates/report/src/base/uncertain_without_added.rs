@@ -19,7 +19,7 @@ pub(crate) fn uncertain_without_added<'a>(
 ) -> Vec<Uncertain> {
     let without_added: BTreeSet<_> = changes
         .iter()
-        .filter(|change| change.kind != ChangeKind::Added)
+        .filter(|change| !matches!(change.kind, ChangeKind::Added | ChangeKind::Deleted))
         .map(|change| Path::new(&change.path))
         .filter(|path| added.get(*path).is_none_or(Vec::is_empty))
         .collect();
