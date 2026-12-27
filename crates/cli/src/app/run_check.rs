@@ -4,6 +4,7 @@ use super::check_report::check_report;
 use super::discover_rule_file::discover_rule_file;
 use super::not_read_line::not_read_line;
 use super::only_paths::only_paths;
+use super::overrides_in_force::overrides_in_force;
 use super::read_overrides::read_overrides;
 use super::report_engines::report_engines;
 use super::resolve_base::resolve_base;
@@ -18,7 +19,7 @@ use super::write_newer_warnings::write_newer_warnings;
 use super::write_problems::write_problems;
 use super::{BaseError, CheckWorld};
 use crate::home_files::{
-    append_savings_log, append_session_keys, config_path, pick_session, read_user_config, savings_line_on, TelemetryRun,
+    append_savings_log, append_session_keys, pick_session, read_user_config, savings_line_on, TelemetryRun,
 };
 use crate::{check_json, exit_code, failed_tails, next_step, savings_log_line, CheckArgs, UsageError};
 use engines::NotAvailableCause;
@@ -102,13 +103,7 @@ fn check_body(args: &CheckArgs, cwd: &Path, world: &CheckWorld, out: &mut dyn Wr
     }
     let repos = top.map_or_else(|_| vec![cwd.to_path_buf(), folder.clone()], |top| vec![top]);
     let overrides = read_overrides(world.files, home.as_deref(), &config, &repos, err);
-    let entry = |setting, file: &Path| report::OverrideInForce { setting, file: file.display().to_string() };
-    let mut entries: Vec<_> = rf.refusal_overrides().into_iter().map(|setting| entry(setting, &path)).collect();
-    if let (Ok(overrides), Some(home)) = (&overrides, home.as_deref()) {
-        let file = config_path(home);
-        entries.extend(overrides.in_force().into_iter().map(|setting| entry(setting.to_string(), &file)));
-    }
-    report = report.with_overrides(entries);
+    report = report.with_overrides(overrides_in_force(rf.refusal_overrides(), &path, &overrides, home.as_deref()));
     let overrides = overrides.unwrap_or_default();
     let exit = exit_code(&report);
     let pairs: Vec<_> = report.not_available.iter().map(|na| (na, causes.get(&na.rule).copied())).collect();

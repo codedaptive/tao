@@ -81,6 +81,7 @@ mod not_read_line;
 mod oid_of_revision;
 mod only_paths;
 mod outside_copy_next;
+mod overrides_in_force;
 mod overrides_of;
 mod parse_rule_file_at;
 mod pick_commit;
@@ -165,6 +166,8 @@ mod write_usage_error;
 mod failing_out;
 #[cfg(test)]
 mod config_trust_tests;
+#[cfg(test)]
+mod overrides_in_force_tests;
 #[cfg(test)]
 mod overrides_of_tests;
 #[cfg(test)]

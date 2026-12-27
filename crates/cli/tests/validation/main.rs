@@ -41,6 +41,7 @@ mod house_2_old_citation_not_reported;
 mod house_2_python_test_string_citation_reported;
 mod house_2_rust_test_string_citation_reported;
 mod house_2_swift_test_string_citation_reported;
+mod perf_measure;
 mod savings_real_engine;
 mod standard_2_old_comment_not_reported;
 

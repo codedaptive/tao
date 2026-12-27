@@ -17,7 +17,7 @@ fn file_link(target: &std::path::Path, link: &std::path::Path) {
 #[test]
 fn follow_folders() {
     let mut failed = Vec::new();
-    for name in ["make", "missing", "middle link", "middle link (look only)", "link to file (a file reparse point on windows)", "plain file", "dangling (a file reparse point on windows)"] {
+    for name in ["make", "missing", "middle link", "middle link (look only)", "link to file (a file reparse point on windows)", "plain file", "dangling (a file reparse point on windows)", "plain file (look only)", "link to file (look only, a file reparse point on windows)", "dangling (look only, a file reparse point on windows)"] {
         let result = std::panic::catch_unwind(|| {
             let home = Home::new();
             let a = home.0.join("a");
@@ -46,6 +46,24 @@ fn follow_folders() {
                 }
                 "plain file" => fs::write(&b, b"file").unwrap(),
                 "dangling (a file reparse point on windows)" => file_link(&target, &b),
+                "plain file (look only)" => {
+                    fs::write(&b, b"file").unwrap();
+                    assert_eq!(home_files::follow_folders(&home.0, folders), Err((b, "is not a folder".into())), "{name}");
+                    return;
+                }
+                "link to file (look only, a file reparse point on windows)" => {
+                    fs::write(&target, b"file").unwrap();
+                    file_link(&target, &b);
+                    assert_eq!(home_files::follow_folders(&home.0, folders), Err((b, "is not a folder".into())), "{name}");
+                    assert_eq!(fs::read(&target).unwrap(), b"file", "{name}");
+                    return;
+                }
+                "dangling (look only, a file reparse point on windows)" => {
+                    file_link(&target, &b);
+                    assert_eq!(home_files::follow_folders(&home.0, folders), Err((b, "is a link that reaches nothing".into())), "{name}");
+                    assert!(!target.exists(), "{name}");
+                    return;
+                }
                 _ => {}
             }
             let result = make_folders(&home.0, folders);
