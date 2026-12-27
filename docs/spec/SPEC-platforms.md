@@ -69,9 +69,14 @@ whole suite runs on this Mac. No run on Windows or Linux is made or waited for.
 - Where another spec says HOME, `$HOME` or `~` for a place cctao reads or writes (SPEC-cli WO-cli-4 and WO-cli-5,
   SPEC-savings, cargo-audit's advisory database in ENGINES.md), it means this folder. The rules for HOME hold for it
   unchanged:
-  - unset or empty: `cctao check` reads and writes nothing there, and install and uninstall stop with exit 2;
+  - unset or empty: `cctao check` reads and writes nothing there, and install and uninstall stop with exit 2. So do
+    `cctao import ruff` and `cctao import ruff --restore`, with `HOME is not set: the import record cannot be
+    written`, since uninstall restores from that record (SPEC-engine-settings). `--dry-run` runs: it reads and
+    writes nothing there (ADR 0143);
   - not absolute: install and uninstall stop with exit 2. So do `cctao stats` and `cctao state` (`off` and `on`
     included), with the why `HOME is not absolute (<value>)` and the fix to set it to an absolute folder (ADR 0140).
+    So do `cctao import ruff` and `cctao import ruff --restore`, with the same why and fix; `--dry-run` runs, as
+    when it is unset (ADR 0143).
     `cctao check` reads and writes nothing there, as when it is unset, and says so once on stderr, `cctao: HOME is
     not absolute (<value>), so nothing is kept for this run`; its findings and exit code are unchanged (ADR 0140).
     On Windows each message names USERPROFILE.
