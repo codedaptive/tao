@@ -545,6 +545,17 @@
 - Reject leaves as an override key: `src/rule_file/read_overrides_tests.rs::leaves_is_not_an_override_key`
 - Discard parameters when their validation fails: `src/rule_file/read_overrides_tests.rs::an_invalid_allow_discards_even_unrelated_params`
 
+## read_refusal_overrides
+
+- Reject records_through_links at its key: `src/rule_file/read_refusal_overrides_tests.rs::read_refusal_overrides_cases`
+- Reject install_record_through_links at its key: `src/rule_file/read_refusal_overrides_tests.rs::read_refusal_overrides_cases`
+- Reject config_through_link at its key: `src/rule_file/read_refusal_overrides_tests.rs::read_refusal_overrides_cases`
+- Reject an unknown key at its key: `src/rule_file/read_refusal_overrides_tests.rs::read_refusal_overrides_cases`
+- Report a non-boolean user setting at both its key and value: `src/rule_file/read_refusal_overrides_tests.rs::read_refusal_overrides_cases`
+- An absent table gives no settings or problems: `src/rule_file/read_refusal_overrides_tests.rs::read_refusal_overrides_cases`
+- An empty table gives no settings or problems: `src/rule_file/read_refusal_overrides_tests.rs::read_refusal_overrides_cases`
+- Reject a non-table section at its value: `src/rule_file/read_refusal_overrides_tests.rs::read_refusal_overrides_cases`
+
 ## apply_override
 
 - A disabled rule gives no rule or problem: `src/rule_file/apply_override_tests.rs::off_gives_no_rule_and_no_problem`
@@ -1412,6 +1423,11 @@
 - Start with no exceptions: `src/rule_file/rule_file_new_tests.rs::the_folder_is_kept_and_the_rest_is_empty`
 - Start without baseline sets or retired ids: `src/rule_file/rule_file_new_tests.rs::the_folder_is_kept_and_the_rest_is_empty`
 
+## RuleFile::refusal_overrides
+
+- A new rule file has no refusal overrides: `src/rule_file/rule_file_refusal_overrides_tests.rs::rule_file_refusal_overrides_cases`
+- Return stored refusal overrides in name order: `src/rule_file/rule_file_refusal_overrides_tests.rs::rule_file_refusal_overrides_cases`
+
 ## RuleFile::folder_of
 
 - Use the parent folder of a nested file: `src/rule_file/rule_file_folder_of_tests.rs::folder_of` (`nested`)
@@ -1431,6 +1447,8 @@
 
 ## RuleFile::parse
 
+- Accept an empty refusal overrides table: `src/rule_file/rule_file_parse_tests.rs::parse_refusal_overrides_cases`
+- Refuse a user-config refusal override with its key problem: `src/rule_file/rule_file_parse_tests.rs::parse_refusal_overrides_cases`
 - Keep the supplied folder for resolving rule checks: `src/rule_file/rule_file_tests.rs::folder_is_kept_and_resolves_a_rules_check_file`
 - Without paths a rule applies to every file: `src/rule_file/rule_file_parse_tests.rs::rule_without_paths_applies_to_every_file`
 - Keep local rules and exceptions after baseline rules: `src/rule_file/rule_file_parse_tests.rs::baseline_sets_keep_own_rule_and_exception`

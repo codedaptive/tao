@@ -12,6 +12,7 @@ use super::read_baseline::read_baseline;
 use super::read_exceptions::read_exceptions;
 use super::read_kits::read_kits;
 use super::read_overrides::read_overrides;
+use super::read_refusal_overrides::read_refusal_overrides;
 use super::read_rules::read_rules;
 use super::resolve_baseline::resolve_baseline;
 use super::settings_win_value::settings_win_value;
@@ -21,8 +22,18 @@ use crate::{Problem, Rule};
 use std::path::Path;
 use toml::de::DeTable;
 
-const TOP_KEYS: [&str; 9] =
-    ["version", "settings_win", "owner", "kits", "baseline", "override", "rule", "exception", "approvals"];
+const TOP_KEYS: [&str; 10] = [
+    "version",
+    "settings_win",
+    "owner",
+    "kits",
+    "baseline",
+    "override",
+    "rule",
+    "exception",
+    "approvals",
+    "refusal_overrides",
+];
 
 impl RuleFile {
     /// Parses `text` as the rule file in `folder`, taking its `baseline` sets from the sets built into `cctao`. A TOML
@@ -55,6 +66,7 @@ pub(crate) fn parse_with_sets(text: &str, folder: &Path, sets: &[BaselineSet]) -
     let kits = read_kits(text, root, &mut out);
     let taken = read_baseline(text, root, sets, &mut out);
     let overrides = read_overrides(text, root, &mut out);
+    read_refusal_overrides(text, root, &mut out);
     check_override_params(text, root, &taken, &mut out);
     let (own_rules, mut rule_ids) = read_rules(text, root, &kits, false, &mut out);
     let resolved = resolve_baseline(text, &taken, &overrides, &mut out);
@@ -78,6 +90,7 @@ pub(crate) fn parse_with_sets(text: &str, folder: &Path, sets: &[BaselineSet]) -
             retired: resolved.retired,
             not_applicable_rules: resolved.not_applicable,
             settings_win,
+            refusal_overrides: Vec::new(),
         });
     }
     out.sort_by_key(|p| (p.line, p.col));

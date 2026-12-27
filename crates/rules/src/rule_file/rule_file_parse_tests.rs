@@ -357,6 +357,30 @@ fn valid(text: &str) -> RuleFile {
     parse(text).unwrap_or_else(|p| panic!("valid, but: {p:?}"))
 }
 
+#[test]
+fn parse_refusal_overrides_cases() {
+    let cases = [
+        ("no table", "version = 1\n", None),
+        ("empty table", "version = 1\n[refusal_overrides]\n", None),
+        (
+            "user setting",
+            "version = 1\n[refusal_overrides]\nrecords_through_links = true\n",
+            Some(vec![Problem {
+                line: 3,
+                col: 1,
+                what: "`records_through_links` guards the user's home folder, so a rule file cannot set it".into(),
+                fix: "Set it under [refusal_overrides] in your own ~/.config/cctao/config.toml, or remove it here.".into(),
+            }]),
+        ),
+    ];
+    for (name, text, expected) in cases {
+        match expected {
+            None => assert_eq!(valid(text).refusal_overrides(), Vec::<String>::new(), "{name}"),
+            Some(problems) => assert_eq!(parse(text).expect_err(name), problems, "{name}"),
+        }
+    }
+}
+
 fn ids(rules: &[Rule]) -> Vec<&str> {
     rules.iter().map(|rule| rule.id.as_str()).collect()
 }

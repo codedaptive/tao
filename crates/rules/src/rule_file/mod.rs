@@ -59,6 +59,7 @@ mod read_case_params;
 mod read_exceptions;
 mod read_kits;
 mod read_overrides;
+mod read_refusal_overrides;
 mod read_required_params;
 mod read_rule;
 mod read_rules;
@@ -85,6 +86,7 @@ mod rule_file_new;
 mod rule_file_owner_for;
 mod rule_file_parse;
 mod rule_file_parse_at;
+mod rule_file_refusal_overrides;
 mod rule_file_rule;
 mod rule_file_rule_with_check;
 mod rule_file_rules_in_order;
@@ -209,6 +211,8 @@ mod read_kits_tests;
 #[cfg(test)]
 mod read_overrides_tests;
 #[cfg(test)]
+mod read_refusal_overrides_tests;
+#[cfg(test)]
 mod read_required_params_tests;
 #[cfg(test)]
 mod read_rule_tests;
@@ -290,6 +294,8 @@ mod rule_file_parse_order_tests;
 mod rule_file_parse_tests;
 #[cfg(test)]
 mod rule_file_parse_yaml_tests;
+#[cfg(test)]
+mod rule_file_refusal_overrides_tests;
 #[cfg(test)]
 mod rule_file_rule_tests;
 #[cfg(test)]

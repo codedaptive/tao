@@ -26,4 +26,5 @@ pub struct RuleFile {
     pub not_applicable_rules: Vec<Rule>,
     /// The top-level `settings_win`; Project when absent.
     pub settings_win: SettingsWin,
+    pub refusal_overrides: Vec<String>,
 }
