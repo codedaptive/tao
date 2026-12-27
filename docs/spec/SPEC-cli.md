@@ -494,6 +494,13 @@ Bob's outside review (2026-12-02): "The local savings/telemetry file: an obvious
     of the engine processes' intervals, which PATH wrappers the test writes record. The product is not changed for
     this. git is not wrapped: git that cctao runs for its own work (the base copy, the repository reads) counts as
     Tao's own time, since that is the time tao 5 cuts (Orc-Tao #18538).
+  - Each wrapper takes time to start before it can read the clock. That start-up is the cost of the measuring
+    harness, not Tao's own time and not the engine's, so the run takes it out. It times a control wrapper, the same
+    script around `/usr/bin/true`, and takes the median start-up per call in the same run. Tao's own time is then the
+    wall time, minus the union of the engine intervals, minus the number of wrapped calls times that median. The
+    record prints the start-up value and the call count beside the measures, so a reading can be checked. Without
+    the correction the measure would be biased against the binary that starts more engine runs (cli #18658,
+    Orc-Tao #18662).
   - Both binaries are release builds (`cargo build --release`), so the baseline and develop are compared like for
     like.
   - Every engine a measured run's rules use must be on PATH: ast-grep, ruff and SwiftLint for the fixture, and
