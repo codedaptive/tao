@@ -29,15 +29,20 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
     `Repo::top` gives it, the base commit and the rule file's folder relative to the top, it keeps the head's
     findings the change caused. The rule file tells it the change rules, whose findings it keeps as they come. It asks
     `ports.repo`, at the top, for `changes` from the base, `added_lines`, and the bytes of each base file a key
-    needs (`read_no_follow_at_revision`, SPEC-layers, What ports promises); it reads the head's files through
-    `ports.files.read_no_follow` under the top. Both reads follow no link (WO-report-3, A finding's key).
+    needs whose path `changes` names (`read_no_follow_at_revision`, SPEC-layers, What ports promises); it reads the
+    head's files through `ports.files.read_no_follow` under the top. Both reads follow no link (WO-report-3, A
+    finding's key).
     - **A base file a key needs** (ADR 0138) holds a base finding with a line, of a rule that is not a change rule,
       whose rule and path (the path as the head names it, A finding's key) are those of a head finding. No other
       base file is read. A finding with no line needs no text, since its key has none. A change rule's findings are
       kept as they come. A base finding whose rule and path no head finding has meets no head finding's key
       whatever its text, so it is given empty text.
-    - A read that gives no bytes is empty text (A finding's key). A read that fails is `ReportError::Vcs`, and the
-      comparison gives no findings. A base file that is not read cannot fail it.
+    - **A base file a key needs whose path `changes` does not name** is unchanged by git's account, and its text is
+      the head's: the working-tree bytes `ports.files.read_no_follow` gives, with no read at the base (ADR 0148).
+      `changes` names a path when it lists the path itself or a folder above it. A folder swapped for a link is
+      listed as the folder alone, and the files under it are read at the base.
+    - A read that gives no bytes is empty text (A finding's key). A base read that fails is `ReportError::Vcs`, and
+      the comparison gives no findings. A base file that is not read at the base cannot fail it.
   - The added-lines filter is report's own, not public (ADR 0062; WO-report-3, added lines). A path whose change
     kind is added counts as wholly added, and so does an untracked file. A finding's path is taken from the rule
     file's folder to the repository top. The mode keeps, in report order:
@@ -205,15 +210,29 @@ before the exceptions (WO-report-2), so a finding it drops is neither kept nor s
   - with a line: its rule, its path, the text of its line with the white space at both ends removed, and its `what`
     with each run of the digits 0-9 read as one `#`;
   - with no line: its rule, its path, and its `what` exactly as written.
-  - The head's line text is read from the working tree, and the base's from the base commit's file. A line past the
-    file's end has empty text. The text is compared as bytes, a line ending `\r\n` read without its `\r`.
+  - The head's line text is read from the working tree. The base's is read from the base commit's file when the
+    Repo's `changes` from the base names its path, and from the working tree, as the head's is, when it does not
+    (ADR 0148). `changes` compares the base with the working tree, so a path it does not name is one git calls
+    unchanged, and nothing in it is new. The two reads differ only where git calls a file unchanged while its
+    working-tree bytes differ from the base's: a content filter (an `ident` `$Id$` line, LFS, a smudge filter), or
+    an entry marked skip-worktree or assume-unchanged. There the working tree's text stands, as git's diff and the
+    house rule's change list already have it.
+    - `changes` names a path when it lists the path itself or a folder above it. A folder swapped for a link is
+      listed as the folder alone (`tests/no_follow.rs`, the linked-folder base row), so each file the base held
+      under it is read at the base, and its findings stay new.
+    - An unchanged path's base text is the head's text for the same path, from the same working-tree read. When
+      that read gives no bytes (it fails, or the path lies outside the top), both sides have empty text and the
+      keys meet. No base read is made for an unchanged path, since a base text against an empty head text would
+      make every head finding in the file new, which is the false finding ADR 0148 removes.
+  - A line past the file's end has empty text. The text is compared as bytes, a line ending `\r\n` read without its
+    `\r`.
   - A file with no bytes to give has empty text:
-    - at the head, any file `Files::read_no_follow` does not read: a link, a file under a linked folder, a folder, a
-      missing file, or a read that fails;
-    - at the base, any path `Repo::read_no_follow_at_revision` answers with no bytes: a link, a nested repository
-      (a gitlink), a folder, a path under a link, or no file there.
+    - at the head, and at the base for a path `changes` does not name, any file `Files::read_no_follow` does not
+      read: a link, a file under a linked folder, a folder, a missing file, or a read that fails;
+    - at the base for a path `changes` names, any path `Repo::read_no_follow_at_revision` answers with no bytes: a
+      link, a nested repository (a gitlink), a folder, a path under a link, or no file there.
   - A base read that fails is not empty text: it is `ReportError::Vcs`, and the comparison gives no findings (ADR
-    0138; only the base files a key needs are read).
+    0138; only the base files a key needs whose paths `changes` names are read at the base, ADR 0148).
   - **Neither side follows a link** (ADR 0064, ADR 0080), so a link is a file that cannot be read on both sides and
     its findings' keys meet:
     - the head is read through `Files::read_no_follow` under the repository top, which follows no link at any part
@@ -388,8 +407,12 @@ The mode every `--base` ran before milestone tao 10, unchanged:
   three head findings of one key against one at the base give two new, those on added lines first, then the last;
   a change rule's findings are kept as they come.
 - ZIT, the comparison, on a throwaway repository with a real base commit: a base finding on a line moved by an
-  insertion above is not reported; a line read from the base commit's file and from the working tree, a `\r\n`
-  line included.
+  insertion above is not reported; a line of a changed file read from the base commit's file and from the working
+  tree, a `\r\n` line included; an unchanged file with an `ident` attribute and a `$Id$` line, with a finding on
+  that line at both sides, gives no new finding (ADR 0148).
+- ZUT, base reads (`keep_caused` with the fake Repo, ADR 0148): a base file a key needs is read at the base only when
+  `changes` names its path; an unchanged path takes the working-tree text, and the fake's
+  `read_no_follow_at_revision` is not asked for it.
 - ZIT, links (`tests/no_follow.rs`, ADR 0080), on a throwaway repository: a finding in a link that is unchanged
   since the base is not new, since both sides read it as empty text; a finding in a file under a linked folder has
   empty text; a rename whose old path lies under a linked folder is not applied; a path that is a folder at the base,
