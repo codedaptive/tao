@@ -211,7 +211,9 @@ exit code: that is report's and cli's.
       is refused with the outside why.
     - **`ast_grep_rule_hard_linked`.** Refused: `ast-grep rule <check> has more than one hard link: cctao reads a rule
       YAML only when its folder holds the only link (override: ast_grep_rule_hard_linked)`. When set, a YAML with
-      more than one hard link is read. It must still be a regular file, opened as the two settings above say.
+      more than one hard link is read. It must still be a regular file, opened as the two settings above say. It is
+      read through `Files::read_still_linked` (SPEC-layers), so a YAML unlinked while it is opened is still Failed,
+      `ast-grep rule <check> changed while it was opened`.
     - The settings cover every rule YAML cctao reads for an ast-grep rule of that rule file, the `resolve` config
       included (engines #18379). It goes through the same read, so its why, `cannot read resolve config <config>:
       <why>`, carries the same ending.

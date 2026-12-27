@@ -166,6 +166,18 @@ their contract suites alone, and each gets its section here when a change touche
     junction, which `read_link_info` gives as `reparse_real` and `read_info` as false (`NotFound` for the dangling
     link), and a file and a folder, which both reads give as false. A file reached through the folder link is false
     through `read_link_info`.
+- **The reads that follow no link** each take `(folder, path)` and give `Result<Vec<u8>, FileError>`. Each opens
+  `path` part by part from `folder` without following a link at any part below it (a link there is `Link`), and
+  takes only a regular file (`NotAFile` otherwise). They differ only in the file's hard link count, read on the
+  opened handle before and after the read:
+  - **`Files::read_no_follow`** does not look at the count.
+  - **`Files::read_single_link`** reads a count of 1. A count of 0 is `Changed` (the file was unlinked while
+    opened), and a count above 1 is `HardLinked`.
+  - **`Files::read_still_linked`** (ADR 0146; Orc-Tao #18406) reads a count of 1 or more. A count of 0 is
+    `Changed`. engines reads an ast-grep rule YAML through it when `ast_grep_rule_hard_linked` is set (SPEC-engines,
+    ast-grep check path). Disk shares the open and the count check with `read_single_link`.
+  - The fake gives each read on every platform. The contract suite has rows for a file with one link, a file with two
+    links, a file unlinked while open, and a link on the path, through each read that looks at the count.
 - **`Files::write_new_file(dir, name, bytes, mode)`** takes `mode: Option<u32>`. It still makes `name` in `dir`
   only when nothing is there (`Exists` otherwise; nothing already there, a link included, is followed or
   overwritten).
