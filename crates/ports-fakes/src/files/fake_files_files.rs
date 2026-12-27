@@ -63,6 +63,10 @@ impl Files for FakeFiles {
         self.run(FilesOp::ReadSingleLink, || self.read_single_link_in(folder, path))
     }
 
+    fn read_still_linked(&self, folder: &Path, path: &Path) -> Result<Vec<u8>, FileError> {
+        self.run(FilesOp::ReadStillLinked, || self.read_still_linked_in(folder, path))
+    }
+
     fn list(&self, dir: &Path) -> Result<Vec<DirEntry>, FileError> {
         self.run(FilesOp::List, || self.list_in(dir))
     }

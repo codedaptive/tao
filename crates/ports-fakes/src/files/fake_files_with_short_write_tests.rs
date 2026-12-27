@@ -49,7 +49,7 @@ fn short_write_on_write_new_file_make_temp_file_copy_file_not_append() {
 fn short_write_panics_for_every_other_op() {
     use FilesOp::*;
     for op in [
-        ReadText, ReadHead, ReadNoFollow, ReadSingleLink, List, ResolveDir, MakeTempDir,
+        ReadText, ReadHead, ReadNoFollow, ReadSingleLink, ReadStillLinked, List, ResolveDir, MakeTempDir,
         RemoveTempDir, RemoveTempFile, ReadBytes, ReadInfo, ReadLinkInfo, ResolveFile,
         MakeDir, MakeDirAll, MakeLink, RemoveEntry, Rename, Append,
     ] {

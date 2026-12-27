@@ -57,6 +57,14 @@ impl Files for Disk {
         )?)
     }
 
+    fn read_still_linked(&self, folder: &Path, path: &Path) -> Result<Vec<u8>, FileError> {
+        crate::still_linked_bytes::still_linked_bytes(crate::open_no_follow::open_no_follow(
+            folder,
+            path,
+            |p| self.read_info(p),
+        )?)
+    }
+
     fn list(&self, dir: &Path) -> Result<Vec<DirEntry>, FileError> {
         crate::list_entries::list_entries(self.resolve_dir(dir)?)
     }

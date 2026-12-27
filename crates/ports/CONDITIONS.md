@@ -184,7 +184,7 @@ Every maker a contract suite is given hands back an absolute folder; the repo su
 Like `read_no_follow`, this walks the path part by part from the supplied root without following links. A link or a part replaced by a non-folder on the walk gives `Link`.
 
 - A link count above one gives `HardLinked` even when both names are inside the supplied folder. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
-- Disk checks the opened handle before and after reading. A count of zero gives `Changed`; the fake has no open handle. (test: `single_link_bytes_tests::single_link_bytes_reads_only_files_with_one_link_after_open`, `read_if_single_link_tests::rejects_failed_or_changed_link_counts`)
+- Disk checks the opened handle before and after reading. A count of zero gives `Changed`; the fake has no open handle. (test: `single_link_bytes_tests::single_link_bytes_reads_only_files_with_one_link_after_open`, `read_if_linked_tests::read_if_linked_checks_link_counts_before_and_after`)
 - With a count of 1 at both checks, `notes.txt` returns the bytes of `hello\n`. (test: `files::files_contract_tests::fake_files_contract`)
 - `hard/one.txt` and `hard/two.txt` both give `HardLinked`. (test: `files::files_contract_tests::fake_files_contract`)
 - A final link (`link`), a middle link (`sub-link/inner.txt`) and a middle non-folder (`notes.txt/inner.txt`) give `Link`. (test: `files::files_contract_tests::fake_files_contract`)
@@ -192,6 +192,14 @@ Like `read_no_follow`, this walks the path part by part from the supplied root w
 - A FIFO (`hard/pipe` on unix) or other non-regular file (`sub`) gives `NotAFile` without blocking. (test: `files::files_contract_tests::fake_files_contract`)
 - `missing.txt` gives `NotFound`. (test: `files::files_contract_tests::fake_files_contract`)
 - With `sub` as root, `notes.txt` gives `Outside`. (test: `files::files_contract_tests::fake_files_contract`)
+
+## Files::read_still_linked
+
+Walks and opens the path from the supplied folder without following links, just like `read_single_link`.
+
+- The same walk refusals apply: `Link`, `Outside`, `NotAFile`, `NotFound` and `FolderUnreadable`. (tests: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
+- A count of one or more at both checks returns the bytes. Both `hard/one.txt` and `hard/two.txt` return `one\n`. (tests: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
+- A link count of zero on the opened file before or after the read gives `Changed`. (tests: `read_if_linked_tests::read_if_linked_checks_link_counts_before_and_after`, `files::fake_files_read_still_linked_tests::read_still_linked_checks_changes_and_accepts_hard_links`)
 
 ## Files::list
 

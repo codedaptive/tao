@@ -4,6 +4,7 @@ pub enum FilesOp {
     ReadHead,
     ReadNoFollow,
     ReadSingleLink,
+    ReadStillLinked,
     List,
     ResolveDir,
     MakeTempDir,

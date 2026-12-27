@@ -4,7 +4,7 @@ Disk checks a folder marker (a trailing separator, or a separator then `.`) itse
 
 A marked path also loses its interior `.` parts after the first component (`dir/./sub/.` names `dir/sub`); a Windows prefix (`\\?\`, `\\.\`, UNC) is kept as it is. (test: `unmarked_tests::strips_folder_markers_without_changing_roots_or_unmarked_paths`; the UNC row is Windows-only)
 
-Disk makes one OS call on the path without its marker, with one exception: when `read_no_follow`, `read_single_link` or `make_dir` has already refused a marked path, or `make_dir_all`'s stat or create has given `NotFound`, Disk looks once more through the look it is given, which Disk fills with `read_info`, only to name the refusal. The second look can change which refusal is given, never turn a refusal into a success. (test: `integration::open_no_follow_tests::open_no_follow_looks_again_only_to_name_a_marked_refusal`, `integration::make_dir_itself_tests::make_dir_itself_looks_again_only_to_name_a_refusal`, `integration::make_folders_tests::make_folders_looks_at_ancestors_only_to_name_not_found`)
+Disk makes one OS call on the path without its marker, with one exception: when `read_no_follow`, `read_single_link`, `read_still_linked` or `make_dir` has already refused a marked path, or `make_dir_all`'s stat or create has given `NotFound`, Disk looks once more through the look it is given, which Disk fills with `read_info`, only to name the refusal. The second look can change which refusal is given, never turn a refusal into a success. (test: `integration::open_no_follow_tests::open_no_follow_looks_again_only_to_name_a_marked_refusal`, `integration::make_dir_itself_tests::make_dir_itself_looks_again_only_to_name_a_refusal`, `integration::make_folders_tests::make_folders_looks_at_ancestors_only_to_name_not_found`)
 
 ## Disk::read_text
 
@@ -50,14 +50,14 @@ Disk makes one OS call on the path without its marker, with one exception: when 
 
 ## Disk::read_single_link
 
-- A link count that cannot be read gives `Other` with its message; a count that falls to zero after reading gives `Changed`; one that rises above one gives `HardLinked`. (test: `files_contract::disk_obeys_contract`, `read_if_single_link_tests::rejects_failed_or_changed_link_counts`)
+- A link count that cannot be read gives `Other` with its message; a count that falls to zero after reading gives `Changed`; one that rises above one gives `HardLinked`. (test: `files_contract::disk_obeys_contract`, `read_if_linked_tests::read_if_linked_checks_link_counts_before_and_after`)
 - On Windows a delete-pending handle counts as zero and gives `Changed` (row "removed after open"). (test: `single_link_bytes_tests::single_link_bytes_reads_only_files_with_one_link_after_open`)
 
 - With one link at both checks, `notes.txt` returns the bytes of `hello\n`. (test: `files_contract::disk_obeys_contract`)
 - A count above 1 gives `HardLinked` for both `hard/one.txt` and `hard/two.txt`. (test: `files_contract::disk_obeys_contract`)
 - A count of 0 gives `Changed` if the file is removed or renamed over after open. A file that gains a hard link after open gives `HardLinked`. (test: `single_link_bytes_tests::single_link_bytes_reads_only_files_with_one_link_after_open`)
-- A failure to read the link count (unix `nlink` from the handle's metadata; Windows `GetFileInformationByHandleEx`) gives `Other`. (test: `read_if_single_link_tests::rejects_failed_or_changed_link_counts`, row "count lookup fails")
-- The count is checked again after the read: a file removed, renamed over or hard linked during the read gives `Changed` or `HardLinked`, and its bytes are not returned. (test: `read_if_single_link_tests::rejects_failed_or_changed_link_counts`, rows "last link lost" and "second link added"; `single_link_bytes_tests::single_link_bytes_reads_only_files_with_one_link_after_open`)
+- A failure to read the link count (unix `nlink` from the handle's metadata; Windows `GetFileInformationByHandleEx`) gives `Other`. (test: `read_if_linked_tests::read_if_linked_checks_link_counts_before_and_after`, row "count lookup fails")
+- The count is checked again after the read: a file removed, renamed over or hard linked during the read gives `Changed` or `HardLinked`, and its bytes are not returned. (test: `read_if_linked_tests::read_if_linked_checks_link_counts_before_and_after`, rows "last link lost" and "second link added"; `single_link_bytes_tests::single_link_bytes_reads_only_files_with_one_link_after_open`)
 - `link`, `sub-link/inner.txt` and `notes.txt/inner.txt` give `Link`. (test: `files_contract::disk_obeys_contract`)
 - On unix, `hard/locked/in.txt` gives `FolderUnreadable` naming `root/hard/locked` whether the walk starts at `root` or `root/hard/locked`. (test: `files_contract::disk_obeys_contract`)
 - On Windows an exclusively held ancestor gives `FolderUnreadable` naming that ancestor. (test: `read_no_follow_windows::an_exclusively_held_ancestor_is_folder_unreadable`)
@@ -65,6 +65,12 @@ Disk makes one OS call on the path without its marker, with one exception: when 
 - The folder `sub` gives `NotAFile`. (test: `files_contract::disk_obeys_contract`)
 - `missing.txt` gives `NotFound`. (test: `files_contract::disk_obeys_contract`)
 - With `sub` as root, `notes.txt` gives `Outside`. (test: `files_contract::disk_obeys_contract`)
+
+## Disk::read_still_linked
+
+- Opens through `open_no_follow` like `Disk::read_single_link`, with the same `Link`, `Outside`, `NotAFile`, `NotFound` and `FolderUnreadable` refusals. (test: `files_contract::disk_obeys_contract`)
+- `read_if_linked` accepts hard links: `notes.txt` returns `hello\n` and both `hard/one.txt` and `hard/two.txt` return `one\n`. (test: `files_contract::disk_obeys_contract`)
+- A handle with zero links before or after reading gives `Changed`, not bytes. On Windows a delete-pending handle counts as zero. (test: `read_if_linked_tests::read_if_linked_checks_link_counts_before_and_after`, `still_linked_bytes_tests::still_linked_bytes_reads_files_with_at_least_one_link_after_open`)
 
 ## Disk::list
 
@@ -459,8 +465,8 @@ Disk makes one OS call on the path without its marker, with one exception: when 
 
 ## open_no_follow
 
-- The second look is a parameter; Disk::read_no_follow and Disk::read_single_link pass Disk::read_info. It runs once, only when the walk has refused a marked path with Link, and its answer can only name the refusal: an Ok look gives Link. (test: `integration::open_no_follow_tests::open_no_follow_looks_again_only_to_name_a_marked_refusal`)
-- Carries `Disk::read_no_follow` and `Disk::read_single_link` conditions: open regular descendants without following links and refuse outside paths, unreadable ancestors and non-files. (test: `files_contract::disk_obeys_contract`, `read_no_follow_windows::an_exclusively_held_ancestor_is_folder_unreadable`)
+- The second look is a parameter; Disk::read_no_follow, Disk::read_single_link and Disk::read_still_linked pass Disk::read_info. It runs once, only when the walk has refused a marked path with Link, and its answer can only name the refusal: an Ok look gives Link. (test: `integration::open_no_follow_tests::open_no_follow_looks_again_only_to_name_a_marked_refusal`)
+- Carries `Disk::read_no_follow`, `Disk::read_single_link` and `Disk::read_still_linked` conditions: open regular descendants without following links and refuse outside paths, unreadable ancestors and non-files. (test: `files_contract::disk_obeys_contract`, `read_no_follow_windows::an_exclusively_held_ancestor_is_folder_unreadable`)
 
 ## make_dir_itself
 
@@ -528,11 +534,11 @@ Host declares this Windows FFI function in `device_io_control.rs`. Its product c
 
 ## link_count (Windows)
 
-- Carries `Disk::read_single_link` conditions: a delete-pending handle counts as zero (`Changed`), one link permits reading and multiple links give `HardLinked`. (test: `single_link_bytes_tests::single_link_bytes_reads_only_files_with_one_link_after_open`)
+- A delete-pending handle counts as zero (`Changed`); otherwise `read_if_linked` checks the handle's link count and refuses multiple links only when `refuse_hard_links` is true. (test: `single_link_bytes_tests::single_link_bytes_reads_only_files_with_one_link_after_open`, `still_linked_bytes_tests::still_linked_bytes_reads_files_with_at_least_one_link_after_open`)
 
 ## link_count (unix)
 
-- Carries `Disk::read_single_link` conditions: the opened file’s `nlink` distinguishes a lost last name (`Changed`), one readable name and multiple names (`HardLinked`). (test: `single_link_bytes_tests::single_link_bytes_reads_only_files_with_one_link_after_open`)
+- `read_if_linked` checks the opened file's `nlink`: zero gives `Changed`, and multiple names give `HardLinked` only when `refuse_hard_links` is true. (test: `single_link_bytes_tests::single_link_bytes_reads_only_files_with_one_link_after_open`, `still_linked_bytes_tests::still_linked_bytes_reads_files_with_at_least_one_link_after_open`)
 
 ## unmarked
 
@@ -546,11 +552,11 @@ Host declares this Windows FFI function in `device_io_control.rs`. Its product c
 - One second before the Unix epoch gives zero. (test: `wall_secs_at_tests::wall_secs_at_clamps_before_epoch`)
 - Ninety seconds after the epoch gives 90. (test: `wall_secs_at_tests::wall_secs_at_clamps_before_epoch`)
 
-## read_if_single_link
+## read_if_linked
 
-- A failed initial count gives `Other` with the lookup error and no read. (test: `read_if_single_link_tests::rejects_failed_or_changed_link_counts`)
-- A count of one before reading and zero afterwards gives `Changed`. (test: `read_if_single_link_tests::rejects_failed_or_changed_link_counts`)
-- A count of one before reading and two afterwards gives `HardLinked`. (test: `read_if_single_link_tests::rejects_failed_or_changed_link_counts`)
+- A failed initial count gives `Other` with the lookup error and no read. (test: `read_if_linked_tests::read_if_linked_checks_link_counts_before_and_after`)
+- Zero before the read stops the read with `Changed`; zero afterwards discards the bytes with `Changed`. (test: `read_if_linked_tests::read_if_linked_checks_link_counts_before_and_after`)
+- With `refuse_hard_links` true, one link at both checks returns the bytes and a second link gives `HardLinked`. With it false, two links at either check are accepted. (test: `read_if_linked_tests::read_if_linked_checks_link_counts_before_and_after`)
 
 ## opened_append_refusal
 
@@ -573,6 +579,11 @@ Host declares this Windows FFI function in `device_io_control.rs`. Its product c
 - Replacement after open gives `Changed`. (test: `single_link_bytes_tests::single_link_bytes_reads_only_files_with_one_link_after_open`)
 - Adding a hard link after open gives `HardLinked`. (test: `single_link_bytes_tests::single_link_bytes_reads_only_files_with_one_link_after_open`)
 - An unchanged file with one link returns its bytes. (test: `single_link_bytes_tests::single_link_bytes_reads_only_files_with_one_link_after_open`)
+
+## still_linked_bytes
+
+- When the opened file's last name is removed or replaced after open, the handle has no links and gives `Changed`; a file with another hard link is read. (test: `still_linked_bytes_tests::still_linked_bytes_reads_files_with_at_least_one_link_after_open`)
+- An unchanged file or one that gains a hard link after open returns its bytes. (test: `still_linked_bytes_tests::still_linked_bytes_reads_files_with_at_least_one_link_after_open`)
 
 ## wof_probe (Windows)
 

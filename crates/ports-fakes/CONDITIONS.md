@@ -295,6 +295,10 @@ Every maker the files suite is given hands back an absolute folder; the suite as
 
 - Checks on unix, identity across reads, hard links, rename and append, and distinct identities for a link and its target on both makers. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
 
+## files_contract_still_linked
+
+- Runs before `files_contract_single_link` reuses `hard/two.txt`. Both makers read `notes.txt` with one link and `hard/one.txt` and `hard/two.txt` with two. Links and other walk failures give the same errors as `read_single_link`. (tests: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
+
 ## files_contract_single_link
 
 - Checks one live name, hard links, reuse of a removed name and refusals on the no-follow walk on both makers. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
@@ -318,17 +322,17 @@ Every maker the files suite is given hands back an absolute folder; the suite as
 
 ## FakeFiles::with_failing_call
 
-- Each of the 22 `FilesOp` values fails the first outermost call of its own method (`None` for `read_head`). (test: `files::fake_files_with_failing_call_tests::each_op_fails_its_own_method`)
+- Each of the 23 `FilesOp` values, including `ReadStillLinked`, fails the first outermost call of its own method (`None` for `read_head`). (test: `files::fake_files_with_failing_call_tests::each_op_fails_its_own_method`)
 - with_failing_call(op, n, error): the nth outermost call of op returns error and does nothing else; internal calls not counted. ZUT names the engines File reach (MakeTempFile, n=1) and Dir reach (MakeTempDir, then WriteNewFile). (test: `files::fake_files_with_failing_call_tests::failing_call_counts_outermost_calls_and_leaves_no_effect`)
 
 ## FakeFiles::with_short_write
 
 - For `WriteNewFile`, `MakeTempFile` and `CopyFile`, the nth call leaves no entry. `k` appears only in the error text `Other("short write after k bytes")`. (test: `files::fake_files_with_short_write_tests::short_write_on_write_new_file_make_temp_file_copy_file_not_append`)
-- The other 19 operations, including `Append`, panic when the fake is built. (test: `files::fake_files_with_short_write_tests::short_write_panics_for_every_other_op`)
+- The other 20 operations, including `Append` and `ReadStillLinked`, panic when the fake is built. (test: `files::fake_files_with_short_write_tests::short_write_panics_for_every_other_op`)
 
 ## FakeFiles::with_change_after
 
-- `with_change_after`: The nth call inserts or replaces the path (creating missing parents and assigning a new identity) or removes it and everything under it. `Append` applies the change between the look and the append; other operations apply it at the end of the call. (tests: `files::fake_files_with_change_after_tests::change_after_replaces_removes_or_inserts_entries`, `files::fake_files_append_tests::append_checks_the_entry_after_the_look`)
+- `with_change_after`: The nth call inserts or replaces the path (creating missing parents and assigning a new identity) or removes it and everything under it. `Append` applies the change between the look and the append. `ReadStillLinked` applies it between link counts. Other operations apply it at the end of the call. (tests: `files::fake_files_with_change_after_tests::change_after_replaces_removes_or_inserts_entries`, `files::fake_files_append_tests::append_checks_the_entry_after_the_look`)
 
 ## FakeFiles::write_new_mode
 
@@ -376,9 +380,13 @@ Every maker the files suite is given hands back an absolute folder; the suite as
 
 ## FakeFiles::read_single_link
 
-The fake counts live names sharing a node. It has no open handle and cannot model removal while open, so the zero-count `Changed` case is Disk-only.
+The fake counts live names sharing a node. It has no open handle. To model the last link disappearing, `read_still_linked` applies a scripted change during the call.
 
 - A FIFO gives `NotAFile`, an unreadable ancestor gives `FolderUnreadable` naming it and a middle non-folder gives `Link`. (test: `files::files_contract_tests::fake_files_contract`)
+
+## FakeFiles::read_still_linked
+
+- Reads without following links. A path missing at the outset gives `NotFound`. Removing or replacing the opened file's last name during the call gives `Changed`. If another hard link survives, the read returns the opened file's bytes. (tests: `files::files_contract_tests::fake_files_contract`, `files::fake_files_read_still_linked_tests::read_still_linked_checks_changes_and_accepts_hard_links`)
 
 ## FakeFiles::make_link
 
@@ -512,6 +520,10 @@ The fake counts live names sharing a node. It has no open handle and cannot mode
 #### FakeFiles::read_single_link_in
 
 - Carries the conditions of `read_single_link`: reject multiple live names and FIFOs and read independent files after name reuse. (test: `files::files_contract_tests::fake_files_contract`)
+
+#### FakeFiles::read_still_linked_in
+
+- Shares the walk and FIFO refusal in `link_check_path` with `read_single_link_in`. The successful read establishes at least one name. The fake records the opened file's identity before applying the scheduled change once during the call. The second count includes only live file names sharing that identity; zero gives `Changed`. (test: `files::fake_files_read_still_linked_tests::read_still_linked_checks_changes_and_accepts_hard_links`)
 
 #### FakeFiles::info
 

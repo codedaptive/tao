@@ -15,6 +15,9 @@ mod fake_files_info;
 mod fake_files_insert;
 mod fake_files_insert_new;
 mod fake_files_link;
+mod fake_files_link_check_path;
+mod fake_files_link_count_at;
+mod fake_files_link_count_for_identity;
 mod fake_files_list;
 mod fake_files_make;
 mod fake_files_make_dir;
@@ -24,6 +27,7 @@ mod fake_files_permission_denied;
 mod fake_files_read_head;
 mod fake_files_read_no_follow;
 mod fake_files_read_single_link;
+mod fake_files_read_still_linked;
 mod fake_files_refuse_marked_new;
 mod fake_files_remove_entry;
 mod fake_files_remove_temp_dir_in;
@@ -58,6 +62,7 @@ mod files_contract_modes;
 mod files_contract_read;
 mod files_contract_rename_append;
 mod files_contract_single_link;
+mod files_contract_still_linked;
 #[cfg(test)]
 mod fake_files_append_tests;
 #[cfg(test)]
@@ -70,6 +75,8 @@ mod fake_files_forget_entry_tests;
 mod fake_files_identity_of_tests;
 #[cfg(test)]
 mod fake_files_insert_tests;
+#[cfg(test)]
+mod fake_files_read_still_linked_tests;
 #[cfg(test)]
 mod fake_files_resolve_tests;
 #[cfg(test)]

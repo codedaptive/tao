@@ -117,6 +117,7 @@ pub fn files_contract<F: Files>(reparse_real: bool, make: impl FnOnce(&FilesScen
     super::files_contract_identity::files_contract_identity(&files, &root);
     #[cfg(unix)]
     super::files_contract_modes::files_contract_modes(&files);
+    super::files_contract_still_linked::files_contract_still_linked(&files, &root);
     super::files_contract_single_link::files_contract_single_link(&files, &root);
     super::files_contract_make::files_contract_make(&files, &root);
     super::files_contract_links::files_contract_links(&files, &root);

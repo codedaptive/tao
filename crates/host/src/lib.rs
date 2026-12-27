@@ -64,7 +64,7 @@ mod opened;
 mod opened_append_refusal;
 #[cfg(test)]
 mod opened_append_refusal_tests;
-mod read_if_single_link;
+mod read_if_linked;
 mod read_no_follow_in;
 mod refuse_marked_new;
 mod remove_entry_itself;
@@ -73,6 +73,7 @@ mod remove_temp_file_itself;
 mod rename_file;
 mod require_folder_if_marked;
 mod single_link_bytes;
+mod still_linked_bytes;
 mod system_clock;
 mod system_clock_clock;
 mod system_clock_default;
@@ -115,11 +116,13 @@ mod is_reparse_point_tests;
 #[cfg(test)]
 mod must_remove_tests;
 #[cfg(test)]
-mod read_if_single_link_tests;
+mod read_if_linked_tests;
 #[cfg(test)]
 mod require_folder_if_marked_tests;
 #[cfg(test)]
 mod single_link_bytes_tests;
+#[cfg(test)]
+mod still_linked_bytes_tests;
 #[cfg(test)]
 mod temp_name_tests;
 #[cfg(test)]

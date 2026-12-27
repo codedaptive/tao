@@ -15,7 +15,7 @@ fn each_op_fails_its_own_method() {
     let fixture = || FakeFiles::new().with_file(&source, b"hello");
     assert_eq!(fixture().read_head(&source, 2), Some(b"he".to_vec()));
     for op in [
-        ReadText, ReadHead, ReadNoFollow, ReadSingleLink, List, ResolveDir, MakeTempDir,
+        ReadText, ReadHead, ReadNoFollow, ReadSingleLink, ReadStillLinked, List, ResolveDir, MakeTempDir,
         MakeTempFile, WriteNewFile, RemoveTempDir, RemoveTempFile, ReadBytes, ReadInfo,
         ReadLinkInfo, ResolveFile, MakeDir, MakeDirAll, MakeLink, CopyFile, RemoveEntry, Rename, Append,
     ] {
@@ -28,6 +28,7 @@ fn each_op_fails_its_own_method() {
             }
             ReadNoFollow => files.read_no_follow(&root, &source).map(drop),
             ReadSingleLink => files.read_single_link(&root, &source).map(drop),
+            ReadStillLinked => files.read_still_linked(&root, &source).map(drop),
             List => files.list(&root).map(drop),
             ResolveDir => files.resolve_dir(&root).map(drop),
             MakeTempDir => files.make_temp_dir("probe").map(drop),
