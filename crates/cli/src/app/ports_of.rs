@@ -1,8 +1,8 @@
-use std::sync::LazyLock;
-
-static GIT: LazyLock<repo_git::GitRepo> = LazyLock::new(repo_git::GitRepo::default);
-
-pub fn ports_of<'a>(vars: engines::EnvVars, clock: &'a dyn ports::Clock) -> engines::EnginePorts<'a> {
+pub fn ports_of<'a>(
+    vars: engines::EnvVars,
+    clock: &'a dyn ports::Clock,
+    repo: &'a dyn ports::Repo,
+) -> engines::EnginePorts<'a> {
     let vars = Box::leak(Box::new(vars));
     let env = ports::PathEnv {
         path: vars.get("PATH").map(Into::into),
@@ -12,7 +12,7 @@ pub fn ports_of<'a>(vars: engines::EnvVars, clock: &'a dyn ports::Clock) -> engi
         pathext: None,
     };
     engines::EnginePorts {
-        repo: &*GIT,
+        repo,
         files: &host::Disk,
         processes: Box::leak(Box::new(procio::Procio(clock))),
         env: Box::leak(Box::new(env)),
