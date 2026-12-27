@@ -1,11 +1,9 @@
 use super::bool_value::bool_value;
 use super::problem_at::problem_at;
 use super::wrong_type::wrong_type;
+use crate::HomeSetting;
 use crate::Problem;
 use toml::de::DeTable;
-
-const USER_CONFIG_SETTINGS: [&str; 3] =
-    ["records_through_links", "install_record_through_links", "config_through_link"];
 
 pub(crate) fn read_refusal_overrides(text: &str, root: &DeTable, out: &mut Vec<Problem>) {
     let Some(value) = root.get("refusal_overrides") else {
@@ -17,7 +15,7 @@ pub(crate) fn read_refusal_overrides(text: &str, root: &DeTable, out: &mut Vec<P
     };
     for (key, _) in table.iter() {
         let name: &str = key.get_ref();
-        if USER_CONFIG_SETTINGS.contains(&name) {
+        if HomeSetting::from_name(name).is_some() {
             out.push(problem_at(
                 text,
                 key.span().start,

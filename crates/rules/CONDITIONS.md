@@ -1028,6 +1028,24 @@
 - Reject `Ting`: `src/types/engine_from_name_tests.rs::unknown_names_are_none` (`Ting`)
 - Reject `TING`: `src/types/engine_from_name_tests.rs::unknown_names_are_none` (`TING`)
 
+## HomeSetting::ALL
+
+- List the three home settings in name order, their names sorted: `src/types/home_setting_all_tests.rs::home_setting_all_is_in_name_order`
+
+## HomeSetting::name
+
+- ConfigThroughLink is written `config_through_link`: `src/types/home_setting_name_tests.rs::home_setting_name_gives_each_spelling` (`ConfigThroughLink`)
+- InstallRecordThroughLinks is written `install_record_through_links`: `src/types/home_setting_name_tests.rs::home_setting_name_gives_each_spelling` (`InstallRecordThroughLinks`)
+- RecordsThroughLinks is written `records_through_links`: `src/types/home_setting_name_tests.rs::home_setting_name_gives_each_spelling` (`RecordsThroughLinks`)
+
+## HomeSetting::from_name
+
+- `config_through_link` selects ConfigThroughLink: `src/types/home_setting_from_name_tests.rs::home_setting_from_name_reads_only_listed_names` (`config_through_link`)
+- `install_record_through_links` selects InstallRecordThroughLinks: `src/types/home_setting_from_name_tests.rs::home_setting_from_name_reads_only_listed_names` (`install_record_through_links`)
+- `records_through_links` selects RecordsThroughLinks: `src/types/home_setting_from_name_tests.rs::home_setting_from_name_reads_only_listed_names` (`records_through_links`)
+- Reject the unknown name `nope`: `src/types/home_setting_from_name_tests.rs::home_setting_from_name_reads_only_listed_names` (`nope`)
+- Reject the wrongly cased `Config_Through_Link`: `src/types/home_setting_from_name_tests.rs::home_setting_from_name_reads_only_listed_names` (`Config_Through_Link`)
+
 ## Kind (serialized form)
 
 - Serialize quality as `kind = "quality"`: `src/types/kind_tests.rs::quality_serializes_as_quality`

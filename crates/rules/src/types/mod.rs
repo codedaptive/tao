@@ -12,6 +12,10 @@ mod expected_finding;
 mod finding;
 mod finding_line;
 mod finding_new;
+mod home_setting;
+mod home_setting_all;
+mod home_setting_from_name;
+mod home_setting_name;
 mod kind;
 mod kind_from_name;
 mod no_file_under_paths_why;
@@ -43,6 +47,12 @@ mod finding_line_tests;
 mod finding_new_tests;
 #[cfg(test)]
 mod finding_tests;
+#[cfg(test)]
+mod home_setting_all_tests;
+#[cfg(test)]
+mod home_setting_from_name_tests;
+#[cfg(test)]
+mod home_setting_name_tests;
 #[cfg(test)]
 mod kind_from_name_tests;
 #[cfg(test)]
@@ -76,6 +86,7 @@ pub use case_file::CaseFile;
 pub use engine::Engine;
 pub use expected_finding::ExpectedFinding;
 pub use finding::Finding;
+pub use home_setting::HomeSetting;
 pub use kind::Kind;
 pub use no_file_under_paths_why::NO_FILE_UNDER_PATHS_WHY;
 pub use only_with_base_why::ONLY_WITH_BASE_WHY;
