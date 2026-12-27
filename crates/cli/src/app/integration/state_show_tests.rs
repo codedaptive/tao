@@ -88,7 +88,7 @@ fn state_show_reads_home_without_writing() {
         #[cfg(unix)]
         let outside = Home::new();
         let state = joined_parts(&home.0, ".local/state/cctao");
-        let config = joined_parts(&home.0, ".config/cctao/config.toml");
+        let config = home.0.join(".config").join("cctao").join("config.toml");
         if case == "populated" {
             home.write(".local/state/cctao/savings.jsonl", concat!(
                 "{\"time\":\"2024-01-01\",\"folder\":\"/first\"}\n",
@@ -127,7 +127,7 @@ fn state_show_reads_home_without_writing() {
             let keys = ["state_folder", "recording", "config", "overrides", "savings", "telemetry", "sessions", "installed", "imports", "bound"];
             let positions = keys.map(|key| text.find(&format!("\"{key}\":")).unwrap());
             assert!(positions.windows(2).all(|pair| pair[0] < pair[1]), "{case}: {text}");
-            assert_eq!(value["overrides"], serde_json::json!({"in_force": [], "not_applied": null}));
+            assert_eq!(value["overrides"], serde_json::json!({"in_force": []}));
             assert_eq!(value["state_folder"], state.to_str().unwrap());
             assert_eq!(value["recording"], case != "off");
             assert_eq!(value["config"]["path"], config.to_str().unwrap());
@@ -200,14 +200,13 @@ fn state_show_reads_home_without_writing() {
 
 #[test]
 fn state_show_override_settings() {
-    use program_path::joined_parts;
     for (name, config, expected_line, expected_error) in [
         ("unknown setting", "[refusal_overrides]\nnope = true\n", "overrides: none", Some("[refusal_overrides] nope: not a setting of the user's config")),
         ("records setting", "[refusal_overrides]\nrecords_through_links = true\n", "overrides: records_through_links", None),
     ] {
         let home = Home::new();
         home.write(".config/cctao/config.toml", config);
-        let config_path = joined_parts(&home.0, ".config/cctao/config.toml");
+        let config_path = home.0.join(".config").join("cctao").join("config.toml");
         let (mut out, mut err) = (Vec::new(), Vec::new());
         assert_eq!(run_state(&StateArgs::Show { json: false }, Some(&home.0), &host::Disk, &mut out, &mut err), 0, "{name}");
         let text = String::from_utf8(out).unwrap();

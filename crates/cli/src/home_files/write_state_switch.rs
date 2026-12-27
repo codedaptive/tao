@@ -1,5 +1,4 @@
-use super::{config_path, follow_file, follow_folders, open_looked, refusal, set_state_line};
-use crate::look_why::LookWhy;
+use super::{config_path, ensure_folder, follow_file, make_folders, open_looked, set_state_line};
 use crate::metadata_refusal::metadata_refusal;
 use crate::refusal_overrides::RefusalOverrides;
 use crate::write_through_temp::write_through_temp;
@@ -17,33 +16,17 @@ pub(crate) fn write_state_switch(
     overrides: &RefusalOverrides,
 ) -> Result<PathBuf, (PathBuf, String)> {
     let path = if overrides.has(HomeSetting::ConfigThroughLink) {
-        let folder = follow_folders(home, &[".config", "cctao"], true)?
-            .ok_or_else(|| (home.join(".config").join("cctao"), ErrorKind::NotFound.to_string()))?;
+        let folder = make_folders(home, &[".config", "cctao"])?;
         let entry = folder.join("config.toml");
         follow_file(&entry).map_err(|why| (entry, why))?
     } else {
         for folder in [home.join(".config"), home.join(".config").join("cctao")] {
-            ensure_config_folder(&folder).map_err(|why| (folder, why))?;
+            ensure_folder(&folder, Some(HomeSetting::ConfigThroughLink)).map_err(|e| (folder, e.to_string()))?;
         }
         config_path(home)
     };
     write_config(files, &path, on).map_err(|why| (path.clone(), why))?;
     Ok(path)
-}
-
-fn ensure_config_folder(folder: &Path) -> Result<(), String> {
-    let looked = match fs::symlink_metadata(folder) {
-        Ok(looked) => looked,
-        Err(e) if e.kind() == ErrorKind::NotFound => return fs::create_dir(folder).map_err(|e| e.to_string()),
-        Err(e) => return Err(e.to_string()),
-    };
-    match metadata_refusal(&looked, true) {
-        None => Ok(()),
-        Some(LookWhy::SymbolicLink | LookWhy::ReparsePoint) => {
-            Err(format!("{} (override: {})", refusal(folder), HomeSetting::ConfigThroughLink.name()))
-        }
-        Some(_) => Err(refusal(folder).to_string()),
-    }
 }
 
 fn write_config(files: &dyn ports::Files, path: &Path, on: bool) -> Result<(), String> {

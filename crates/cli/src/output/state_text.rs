@@ -42,10 +42,9 @@ fn write_kept(text: &mut String, kept: &KeptFacts) -> std::fmt::Result {
         Seen::Read(()) => String::new(),
     };
     writeln!(text, "config: {}{config}", kept.config.path.display())?;
-    match &kept.overrides {
-        Ok(names) if names.is_empty() => writeln!(text, "overrides: none")?,
-        Ok(names) => writeln!(text, "overrides: {}", names.join(", "))?,
-        Err(why) => writeln!(text, "overrides: not applied: {why}")?,
+    match kept.overrides.as_slice() {
+        [] => writeln!(text, "overrides: none")?,
+        names => writeln!(text, "overrides: {}", names.join(", "))?,
     }
     writeln!(text, "savings log: {}", head(&kept.savings, savings_facts))?;
     writeln!(text, "{SAVINGS_LINE}")?;

@@ -1,4 +1,4 @@
-use crate::refusal_overrides::RefusalOverrides;
+use super::RefusalOverrides;
 use rules::HomeSetting;
 
 impl RefusalOverrides {

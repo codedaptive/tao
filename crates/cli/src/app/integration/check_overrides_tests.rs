@@ -46,15 +46,20 @@ fn check_body() {
 
 #[test]
 fn check_reports_user_overrides_in_force() {
-    for (name, text, inside, home_kind, applied) in [
-        ("trusted", Some("[refusal_overrides]\nrecords_through_links = true\nconfig_through_link = true\n"), false, "absolute", "both"),
-        ("records only", Some("[refusal_overrides]\nrecords_through_links = true\n"), false, "absolute", "records"),
-        ("config only", Some("[refusal_overrides]\nconfig_through_link = true\n"), false, "absolute", "config"),
-        ("inside repository", Some("[refusal_overrides]\nrecords_through_links = true\nconfig_through_link = true\n"), true, "absolute", "none"),
-        ("relative home", Some("[refusal_overrides]\nrecords_through_links = true\nconfig_through_link = true\n"), false, "relative", "none"),
-        ("false", Some("[refusal_overrides]\nrecords_through_links = false\n"), false, "absolute", "none"),
-        ("no config", None, false, "absolute", "none"),
-        ("no home", Some("[refusal_overrides]\nrecords_through_links = true\n"), false, "unset", "none"),
+    for (name, text, rule_text, inside, home_kind, applied) in [
+        ("trusted", Some("[refusal_overrides]\nrecords_through_links = true\nconfig_through_link = true\n"), "version = 1\n", false, "absolute", "both"),
+        ("records only", Some("[refusal_overrides]\nrecords_through_links = true\n"), "version = 1\n", false, "absolute", "records"),
+        ("config only", Some("[refusal_overrides]\nconfig_through_link = true\n"), "version = 1\n", false, "absolute", "config"),
+        ("inside repository", Some("[refusal_overrides]\nrecords_through_links = true\nconfig_through_link = true\n"), "version = 1\n", true, "absolute", "none"),
+        ("relative home", Some("[refusal_overrides]\nrecords_through_links = true\nconfig_through_link = true\n"), "version = 1\n", false, "relative", "none"),
+        ("false", Some("[refusal_overrides]\nrecords_through_links = false\n"), "version = 1\n", false, "absolute", "none"),
+        ("no config", None, "version = 1\n", false, "absolute", "none"),
+        ("no home", Some("[refusal_overrides]\nrecords_through_links = true\n"), "version = 1\n", false, "unset", "none"),
+        ("one rule setting", None, "version = 1\n[refusal_overrides]\nast_grep_rule_through_links = true\n", false, "absolute", "rule"),
+        ("all rule settings", None, "version = 1\n[refusal_overrides]\nast_grep_rule_through_links = true\nast_grep_rule_outside_folder = true\nast_grep_rule_hard_linked = true\n", false, "absolute", "all rules"),
+        ("rule and trusted config", Some("[refusal_overrides]\nrecords_through_links = true\nconfig_through_link = true\n"), "version = 1\n[refusal_overrides]\nast_grep_rule_through_links = true\n", false, "absolute", "rule and config"),
+        ("rule without home", Some("[refusal_overrides]\nrecords_through_links = true\n"), "version = 1\n[refusal_overrides]\nast_grep_rule_through_links = true\n", false, "unset", "rule"),
+        ("rule with untrusted config", Some("[refusal_overrides]\nrecords_through_links = true\nconfig_through_link = true\n"), "version = 1\n[refusal_overrides]\nast_grep_rule_through_links = true\n", true, "absolute", "rule"),
     ] {
         for json_output in [false, true] {
             let home = Home::new();
@@ -66,7 +71,7 @@ fn check_reports_user_overrides_in_force() {
                 fs::write(&config, text).unwrap();
             }
             let rules = cwd.join("tao.toml");
-            fs::write(&rules, "version = 1\n").unwrap();
+            fs::write(&rules, rule_text).unwrap();
             let clock = FakeClock::new(0);
             let process = ProcessValues {
                 home: match home_kind {
@@ -87,6 +92,19 @@ fn check_reports_user_overrides_in_force() {
             if json_output {
                 let value: serde_json::Value = serde_json::from_str(&out).unwrap();
                 let expected = match applied {
+                    "rule" => serde_json::json!([
+                        {"setting": "ast_grep_rule_through_links", "file": rules.display().to_string()}
+                    ]),
+                    "all rules" => serde_json::json!([
+                        {"setting": "ast_grep_rule_hard_linked", "file": rules.display().to_string()},
+                        {"setting": "ast_grep_rule_outside_folder", "file": rules.display().to_string()},
+                        {"setting": "ast_grep_rule_through_links", "file": rules.display().to_string()}
+                    ]),
+                    "rule and config" => serde_json::json!([
+                        {"setting": "ast_grep_rule_through_links", "file": rules.display().to_string()},
+                        {"setting": "config_through_link", "file": config.display().to_string()},
+                        {"setting": "records_through_links", "file": config.display().to_string()}
+                    ]),
                     "both" => serde_json::json!([
                         {"setting": "config_through_link", "file": config.display().to_string()},
                         {"setting": "records_through_links", "file": config.display().to_string()}
@@ -103,6 +121,17 @@ fn check_reports_user_overrides_in_force() {
             } else {
                 let lines: Vec<&str> = out.lines().filter(|line| line.starts_with("override in force:")).collect();
                 let expected = match applied {
+                    "rule" => vec![format!("override in force: ast_grep_rule_through_links ({})", rules.display())],
+                    "all rules" => vec![
+                        format!("override in force: ast_grep_rule_hard_linked ({})", rules.display()),
+                        format!("override in force: ast_grep_rule_outside_folder ({})", rules.display()),
+                        format!("override in force: ast_grep_rule_through_links ({})", rules.display()),
+                    ],
+                    "rule and config" => vec![
+                        format!("override in force: ast_grep_rule_through_links ({})", rules.display()),
+                        format!("override in force: config_through_link ({})", config.display()),
+                        format!("override in force: records_through_links ({})", config.display()),
+                    ],
                     "both" => vec![
                         format!("override in force: config_through_link ({})", config.display()),
                         format!("override in force: records_through_links ({})", config.display()),

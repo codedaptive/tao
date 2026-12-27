@@ -1,4 +1,4 @@
-use super::{follow_file, follow_folders};
+use super::{follow_file, make_folders};
 use std::path::{Path, PathBuf};
 
 pub(super) fn append_through_links(
@@ -10,7 +10,7 @@ pub(super) fn append_through_links(
     prepare: impl FnOnce(&Path) -> bool,
 ) -> Option<PathBuf> {
     let home = home.filter(|home| !home.as_os_str().is_empty())?;
-    let folder = follow_folders(home, folders, true).ok()??;
+    let folder = make_folders(home, folders).ok()?;
     let target = follow_file(&folder.join(file_name)).ok()?;
     if !prepare(&target) {
         return None;

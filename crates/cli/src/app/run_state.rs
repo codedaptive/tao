@@ -2,7 +2,7 @@ use super::gather_state::gather_state;
 use super::json_controls::json_controls;
 use super::write_usage_error::write_usage_error;
 use crate::args::StateArgs;
-use crate::home_files::{config_path, write_state_switch};
+use crate::home_files::{config_path, read_user_config, write_state_switch};
 use crate::output::{state_json, state_text};
 use crate::{InstallPaths, UsageError};
 use engines::HOME_VAR;
@@ -29,7 +29,8 @@ fn state_body(
     let home = home.filter(|home| !home.as_os_str().is_empty());
     match *args {
         StateArgs::Show { json } => {
-            let overrides = super::read_overrides::read_overrides(files, home, &[], err);
+            let config = read_user_config(home.filter(|home| home.is_absolute()));
+            let overrides = super::read_overrides::read_overrides(files, home, &config, &[], err).unwrap_or_default();
             let facts = gather_state(home, files, &overrides);
             if json {
                 let value = state_json(&facts);
@@ -55,7 +56,8 @@ fn state_body(
 }
 
 fn set_recording(files: &dyn ports::Files, home: &Path, on: bool, out: &mut dyn Write, err: &mut dyn Write) -> u8 {
-    let overrides = super::read_overrides::read_overrides(files, Some(home), &[], err).unwrap_or_default();
+    let config = read_user_config(Some(home).filter(|home| home.is_absolute()));
+    let overrides = super::read_overrides::read_overrides(files, Some(home), &config, &[], err).unwrap_or_default();
     if let Err((stopped_at, why)) = write_state_switch(files, home, on, &overrides) {
         return usage_error(
             err,

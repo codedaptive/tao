@@ -66,6 +66,7 @@ mod import_world;
 mod import_world_real;
 mod imports_folders;
 mod imports_path;
+mod imports_place;
 mod inspect_entry;
 mod json_controls;
 mod judge_case;

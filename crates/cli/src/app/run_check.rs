@@ -101,14 +101,14 @@ fn check_body(args: &CheckArgs, cwd: &Path, world: &CheckWorld, out: &mut dyn Wr
         let _ = writeln!(err, "cctao: ignoring ~/.config/cctao/config.toml: {why}");
     }
     let repos = top.map_or_else(|_| vec![cwd.to_path_buf(), folder.clone()], |top| vec![top]);
-    let overrides = read_overrides(world.files, home.as_deref(), &repos, err);
+    let overrides = read_overrides(world.files, home.as_deref(), &config, &repos, err);
+    let entry = |setting, file: &Path| report::OverrideInForce { setting, file: file.display().to_string() };
+    let mut entries: Vec<_> = rf.refusal_overrides().into_iter().map(|setting| entry(setting, &path)).collect();
     if let (Ok(overrides), Some(home)) = (&overrides, home.as_deref()) {
-        let entries = overrides.in_force().into_iter().map(|setting| report::OverrideInForce {
-            setting: setting.to_string(),
-            file: config_path(home).display().to_string(),
-        });
-        report = report.with_overrides(entries.collect());
+        let file = config_path(home);
+        entries.extend(overrides.in_force().into_iter().map(|setting| entry(setting.to_string(), &file)));
     }
+    report = report.with_overrides(entries);
     let overrides = overrides.unwrap_or_default();
     let exit = exit_code(&report);
     let pairs: Vec<_> = report.not_available.iter().map(|na| (na, causes.get(&na.rule).copied())).collect();

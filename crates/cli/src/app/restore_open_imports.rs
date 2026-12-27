@@ -2,7 +2,7 @@ use super::read_imports::read_imports;
 use super::restore_import::restore_import;
 use std::fs;
 use std::io::{ErrorKind, Write};
-use super::imports_path::ImportsPlace;
+use super::imports_place::ImportsPlace;
 
 pub(crate) fn restore_open_imports<'a>(
     files: &dyn ports::Files,

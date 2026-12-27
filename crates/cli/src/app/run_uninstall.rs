@@ -1,6 +1,7 @@
 use std::io::{self, Write};
 use std::path::Path;
 
+use crate::home_files::read_user_config;
 use crate::install::{
     apply_uninstall, check_record, look_folder, open_record, parse_record, read_record_text, remove_running_binary,
     uninstall_order, FolderLook,
@@ -34,7 +35,9 @@ pub(crate) fn run_uninstall_with(
     out: &mut dyn Write,
     err: &mut dyn Write,
 ) -> u8 {
-    let overrides = super::read_overrides::read_overrides(files, Some(&host.home), &[], err).unwrap_or_default();
+    let config = read_user_config(Some(host.home.as_path()).filter(|home| home.is_absolute()));
+    let overrides =
+        super::read_overrides::read_overrides(files, Some(&host.home), &config, &[], err).unwrap_or_default();
     let through_links = overrides.has(rules::HomeSetting::InstallRecordThroughLinks);
     let mut paths = InstallPaths::under(&host.home);
     let mut recheck = match check_record(&host.home, &mut paths, through_links, look) {
@@ -96,12 +99,12 @@ fn restore(
     if !through_links {
         return restore_open_imports(files, home, now, out);
     }
-    let Some(root) = crate::home_files::follow_folders(home, &super::imports_folders::IMPORTS_FOLDERS, false)
+    let Some(root) = crate::home_files::follow_folders(home, &super::imports_folders::IMPORTS_FOLDERS)
         .map_err(|(path, why)| format!("{} {why}", path.display()))?
     else {
         return Ok(());
     };
-    let place = super::imports_path::ImportsPlace { root: &root, folders: &[] };
+    let place = super::imports_place::ImportsPlace { root: &root, folders: &[] };
     restore_open_imports(files, place, now, out)
 }
 

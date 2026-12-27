@@ -12,7 +12,7 @@ pub(crate) fn try_append_under_home(
     let mut folder = home.to_path_buf();
     for name in folders {
         folder.push(name);
-        ensure_folder(&folder)?;
+        ensure_folder(&folder, None)?;
     }
     let file = folder.join(file_name);
     files.append(&file, format!("{line}\n").as_bytes()).map_err(|e| crate::file_error_io::file_error_io(&file, &e))

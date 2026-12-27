@@ -19,17 +19,17 @@ const TELEMETRY_FOLDERS: [&str; 4] = [".local", "state", "cctao", "telemetry"];
 pub(crate) fn gather_state(
     home: Option<&Path>,
     files: &dyn ports::Files,
-    overrides: &Result<RefusalOverrides, String>,
+    overrides: &RefusalOverrides,
 ) -> StateFacts {
     let kept = home.filter(|home| !home.as_os_str().is_empty()).map(|home| kept_facts(home, files, overrides));
     StateFacts { home_var: HOME_VAR, bound: StateBound::DEFAULT, kept }
 }
 
-fn kept_facts(home: &Path, files: &dyn ports::Files, overrides: &Result<RefusalOverrides, String>) -> KeptFacts {
+fn kept_facts(home: &Path, files: &dyn ports::Files, overrides: &RefusalOverrides) -> KeptFacts {
     let paths = InstallPaths::under(home);
     let state = &SESSIONS_FOLDERS[..3];
-    let records = overrides.as_ref().is_ok_and(|o| o.has(RecordsThroughLinks));
-    let install = overrides.as_ref().is_ok_and(|o| o.has(InstallRecordThroughLinks));
+    let records = overrides.has(RecordsThroughLinks);
+    let install = overrides.has(InstallRecordThroughLinks);
     let installed = look_folders(home, state, install, Some(InstallRecordThroughLinks));
     let folder = if records && !install { look_folders(home, state, true, None) } else { installed.clone() };
     let logs = if records { folder.clone() } else { look_folders(home, state, false, Some(RecordsThroughLinks)) };
@@ -45,7 +45,7 @@ fn kept_facts(home: &Path, files: &dyn ports::Files, overrides: &Result<RefusalO
     KeptFacts {
         recording: user_config.map_or(true, |config| config.state),
         config: Entry { path: config, seen: config_seen },
-        overrides: overrides.as_ref().map(|o| o.in_force().into_iter().map(String::from).collect()).map_err(Clone::clone),
+        overrides: overrides.in_force().into_iter().map(String::from).collect(),
         savings: Entry {
             seen: carry(logs.clone(), |dir| record_log(home, state, &dir.join("savings.jsonl"), records)),
             path: paths.state_dir.join("savings.jsonl"),

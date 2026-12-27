@@ -28,10 +28,7 @@ pub(crate) fn state_json(facts: &StateFacts) -> Value {
             "missing": kept.config.seen == Seen::Missing,
             "ignored": ignored,
         },
-        "overrides": {
-            "in_force": kept.overrides.as_deref().unwrap_or_default(),
-            "not_applied": kept.overrides.as_ref().err(),
-        },
+        "overrides": {"in_force": kept.overrides},
         "savings": log_json(&kept.savings),
         "telemetry": entry_json(&kept.telemetry, &["repositories", "bytes", "files"], |files| {
             json!({

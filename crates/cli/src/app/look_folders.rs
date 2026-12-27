@@ -10,7 +10,7 @@ pub(super) fn look_folders(home: &Path, folders: &[&str], follow: bool, setting:
         _ => Seen::NotRead(format!("{} {why}", path.display())),
     };
     if follow {
-        return match follow_folders(home, folders, false) {
+        return match follow_folders(home, folders) {
             Ok(Some(path)) => Seen::Read(path),
             Ok(None) => Seen::Missing,
             Err((path, why)) => refusal(&path, why),

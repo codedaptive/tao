@@ -60,7 +60,17 @@ fn plan_import_files_rows() {
                 assert_eq!(plan.settings, settings, "{label}");
                 assert_eq!(plan.old, old, "{label}");
                 assert_eq!(plan.tao_ruff.as_ref().map(|(path, _)| path), Some(&tao_ruff), "{label}");
-                assert!(plan.edit.text.contains("ruff-f"), "{label}");
+                assert_eq!(plan.edit.text, concat!(
+                    "version = 1\n\n",
+                    "[[rule]]\n",
+                    "id = \"ruff-f\"\n",
+                    "engine = \"ruff\"\n",
+                    "kind = \"quality\"\n",
+                    "check = \"F\"\n",
+                    "severity = \"warning\"\n",
+                    "fix = \"Follow ruff's advice for F, or turn it off in tao.toml.\"\n",
+                    "config = \"tao-ruff.toml\"\n",
+                ), "{label}");
                 assert_eq!(plan.original, original, "{label}");
             } else {
                 let error = match plan {

@@ -33,7 +33,7 @@ pub(super) fn everything() -> StateFacts {
         folder: entry("/h/.local/state/cctao", Seen::Read(())),
         recording: true,
         config: entry("/h/.config/cctao/config.toml", Seen::Missing),
-        overrides: Ok(vec![]),
+        overrides: vec![],
         savings: entry(
             "/h/.local/state/cctao/savings.jsonl",
             Seen::Read(LogFacts {
@@ -65,7 +65,7 @@ pub(super) fn under_folder(folder: Seen<()>) -> StateFacts {
     home(KeptFacts {
         recording: false,
         config: entry("/h/.config/cctao/config.toml", Seen::NotRead("unknown key `x`".to_string())),
-        overrides: Ok(vec![]),
+        overrides: vec![],
         savings: entry("/h/.local/state/cctao/savings.jsonl", below(&folder)),
         telemetry: entry("/h/.local/state/cctao/telemetry", below(&folder)),
         sessions: entry("/h/.local/state/cctao/sessions", below(&folder)),
@@ -187,12 +187,9 @@ fn state_text_given_sizes_and_lines() {
     let Seen::Read(cccc) = &mut files[2].seen else { panic!("missing cccc log") };
     cccc.older = Seen::Read(60_000);
     let mut active = full.clone();
-    active.kept.as_mut().unwrap().overrides = Ok(vec!["config_through_link".into(), "records_through_links".into()]);
-    let mut not_applied = full.clone();
-    not_applied.kept.as_mut().unwrap().overrides = Err("config is not trusted".into());
+    active.kept.as_mut().unwrap().overrides = vec!["config_through_link".into(), "records_through_links".into()];
     for (name, facts, expected) in [
         ("two settings", active, all_there.concat().replace("overrides: none\n", "overrides: config_through_link, records_through_links\n")),
-        ("not applied", not_applied, all_there.concat().replace("overrides: none\n", "overrides: not applied: config is not trusted\n")),
         ("sparse", sparse(), sparse_lines.concat()),
         ("everything there", full, all_there.concat()),
         ("nothing there", under_folder(Seen::Missing), none_there.concat()),

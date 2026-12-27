@@ -85,7 +85,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - With `records_through_links`, a folder link on the way is followed: `src/home_files/integration/records_through_links_tests.rs::append_session_keys_folder_links` (`local`, `state`, `cctao`, `sessions`)
 - With `records_through_links`, a keys link appends to the reached file: `src/home_files/integration/records_through_links_tests.rs::append_session_keys_file_links` (`append`)
 - With `records_through_links`, an overfull store restarts at the target and keeps the link: `src/home_files/integration/records_through_links_tests.rs::append_session_keys_file_links` (`restart`)
-- With `records_through_links`, a dangling keys link writes nothing (no test: refactor candidate, a dangling target in `src/home_files/integration/records_through_links_tests.rs::append_session_keys_file_links`)
+- With `records_through_links` set, a session-keys file that is a link reaching nothing gets nothing written: the target is not made, the link stays a link, and no other file appears: `src/home_files/integration/records_through_links_tests.rs::append_session_keys_file_links` (`dangling`)
 - By default a linked store leaves the target unchanged: `src/app/integration/run_check_home_tests.rs::session_store_link_is_never_followed` (cfg(unix))
 
 ## append_telemetry
@@ -104,7 +104,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - With `records_through_links`, a folder link on the way is followed: `src/home_files/integration/records_through_links_tests.rs::append_telemetry_line_folder_links` (`local`, `state`, `cctao`, `telemetry`)
 - With `records_through_links`, a log link appends to the reached file: `src/home_files/integration/records_through_links_tests.rs::append_telemetry_line_file_links` (`append`)
 - With `records_through_links`, rotation is beside the reached file: `src/home_files/integration/records_through_links_tests.rs::append_telemetry_line_file_links` (`rotation`)
-- With `records_through_links`, a dangling log link writes nothing (no test: refactor candidate, a dangling target in `src/home_files/integration/records_through_links_tests.rs::append_telemetry_line_file_links`)
+- With `records_through_links` set, a `telemetry/root.jsonl` file that is a link reaching nothing gets nothing written: the target is not made, the link stays a link, and no other file appears: `src/home_files/integration/records_through_links_tests.rs::append_telemetry_line_file_links` (`dangling`)
 - By default a linked destination leaves target and command output unchanged: `tests/world/telemetry_real.rs::symlink_file_is_refused` (cfg(unix))
 
 ## append_under_home
@@ -399,6 +399,9 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - The repository is the git top even above the current folder; without one, both the current folder and the rule file's folder count: `src/app/integration/check_overrides_tests.rs::check_body_rejects_config_inside_git_top_or_rule_folder` (`git top above current folder`, `rule folder outside current folder`)
 - Each setting in force gives `override in force: <setting> (<config>)` in text and a `setting` and `file` entry in JSON `overrides_in_force`: `src/app/integration/check_overrides_tests.rs::check_reports_user_overrides_in_force` (`trusted`, `records only`, `config only`)
 - No applied settings gives no text lines and an empty `overrides_in_force`: `src/app/integration/check_overrides_tests.rs::check_reports_user_overrides_in_force` (`inside repository`, `relative home`, `false`, `no config`, `no home`)
+- Every setting set to true in the rule file's `[refusal_overrides]` is listed in `overrides_in_force`, in setting name order, with `file` the rule file path as cctao found it: `src/app/integration/check_overrides_tests.rs::check_reports_user_overrides_in_force` (`one rule setting`, `all rule settings`)
+- Rule file settings and trusted user config settings are listed together, sorted by setting then file: `src/app/integration/check_overrides_tests.rs::check_reports_user_overrides_in_force` (`rule and trusted config`)
+- Rule file settings are listed without a home and when the user config is not trusted, and the user config's settings are then left out: `src/app/integration/check_overrides_tests.rs::check_reports_user_overrides_in_force` (`rule without home`, `rule with untrusted config`)
 
 ## check_home
 - An unset home gives none and writes nothing: `src/app/check_home_tests.rs::check_home_classifies_and_reports_home` (`unset`)
@@ -626,6 +629,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Junction blocks writes into its target: `src/home_files/integration/append_savings_log_tests.rs::savings_contract_does_not_follow_state_folder_link`
 - Missing parent returns NotFound without creating the parent: `src/home_files/integration/ensure_folder_tests.rs::ensure_folder_returns_not_found_when_parent_is_missing`
 - File parent returns the NotADirectory metadata error and stays unchanged: `src/home_files/integration/ensure_folder_tests.rs::ensure_folder_returns_metadata_error_for_a_file_parent` (cfg(unix))
+- A link or reparse point refusal ends ` (override: config_through_link)` when the setting is given: `src/home_files/integration/write_state_switch_tests.rs::write_state_switch_config_folder_refused`, `src/home_files/integration/write_state_switch_tests.rs::write_state_switch_cctao_folder_refused`
 
 ## env_text
 - An absent variable stays absent: `src/app/env_text_tests.rs::env_text_reads_the_value_lossily` (`None`)
@@ -880,10 +884,10 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - A folder or a link to one gives `is not a file`: `src/home_files/integration/follow_file_tests.rs::follow_file` (`folder`, `folder link`)
 
 ## follow_folders
-- Missing folders are created when requested and otherwise give none: `src/home_files/integration/follow_folders_tests.rs::follow_folders` (`make`, `missing`)
-- A link to a folder on the way continues from the reached folder: `src/home_files/integration/follow_folders_tests.rs::follow_folders` (`middle link`)
-- A file or a link to one on the way gives `is not a folder`: `src/home_files/integration/follow_folders_tests.rs::follow_folders` (`plain file`, `link to file (a file reparse point on windows)`)
-- A dangling link on the way gives `is a link that reaches nothing` without creating its target: `src/home_files/integration/follow_folders_tests.rs::follow_folders` (`dangling (a file reparse point on windows)`)
+- Missing folders give none and nothing is created: `src/home_files/integration/follow_folders_tests.rs::follow_folders` (`missing`)
+- A link to a folder on the way continues from the reached folder: `src/home_files/integration/follow_folders_tests.rs::follow_folders` (`middle link (look only)`)
+- A file or a link to one on the way gives `is not a folder` (no test: refactor candidate, a follow_folders row for a file or a link to a file on the way)
+- A dangling link on the way gives `is a link that reaches nothing` (no test: refactor candidate, a follow_folders row for a dangling link)
 
 ## gather_state
 - No home has no kept facts: `src/app/gather_state_tests.rs::absent_home` (`unset`)
@@ -895,8 +899,6 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Read disabled config: `src/app/integration/state_show_tests.rs::state_show_reads_home_without_writing` (`off`)
 - Reject a linked log by default: `src/app/integration/state_show_tests.rs::state_show_reads_home_without_writing` (`link`)
 - Override facts list the settings in force in name order or an empty list: `src/app/integration/gather_state_tests.rs::gather_state_override_facts` (`name order`, `none`)
-- When overrides are not applied the facts keep the reason: `src/app/integration/gather_state_tests.rs::gather_state_override_facts` (`not applied`)
-- cctao state's not-applied stderr line (no test: refactor candidate, a repository seam for state)
 - Savings and telemetry file links are refused with ` (override: records_through_links)` unless that setting is in force: `src/app/integration/gather_state_tests.rs::gather_state_file_links` (`savings refused`, `telemetry file refused`, `savings followed`, `telemetry file followed`)
 - A dangling savings link with `records_through_links` gives `is a link that reaches nothing` without an override ending: `src/app/integration/gather_state_tests.rs::gather_state_file_links` (`savings dangling`)
 - An install record link is refused with ` (override: install_record_through_links)` unless that setting is in force: `src/app/integration/gather_state_tests.rs::gather_state_file_links` (`installed refused`, `installed followed`)
@@ -1253,7 +1255,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 ## LookWhy::with_setting
 - A symbolic link or reparse point refusal ends in ` (override: <setting>)`: `src/look_why_with_setting_tests.rs::with_setting` (`symlink`, `reparse`)
 - `is not a folder` and `is a link that reaches nothing` have no override ending: `src/look_why_with_setting_tests.rs::with_setting` (`folder`, `dangling`)
-- `is not a file` has no override ending (no test: refactor candidate, a `NotAFile` row in `src/look_why_with_setting_tests.rs::with_setting`)
+- A `NotAFile` why gets no `(override: ...)` ending: `src/look_why_with_setting_tests.rs::with_setting` (`not a file`)
 
 ## loosened_entries
 - Missing HEAD refused: `src/app/integration/loosened_entries_tests.rs::head_errors` (`unborn`)
@@ -1325,6 +1327,12 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Existing generated folder retries: `src/app/make_folder_tests.rs::make_folder_rows` (`taken name`)
 - Other creation failures propagate: `src/app/make_folder_tests.rs::make_folder_rows` (`creation fails`)
 - Initialization error removes temporary directory: `src/app/make_folder_tests.rs::make_folder_rows` (`init fails`)
+
+## make_folders
+- Missing folders on the way are made and the folder reached is returned: `src/home_files/integration/follow_folders_tests.rs::follow_folders` (`make`)
+- A link to a folder on the way continues from the reached folder, where the rest is made: `src/home_files/integration/follow_folders_tests.rs::follow_folders` (`middle link`)
+- A file or a link to one on the way gives `is not a folder`: `src/home_files/integration/follow_folders_tests.rs::follow_folders` (`plain file`, `link to file (a file reparse point on windows)`)
+- A dangling link on the way gives `is a link that reaches nothing` without creating its target: `src/home_files/integration/follow_folders_tests.rs::follow_folders` (`dangling (a file reparse point on windows)`)
 
 ## metadata_refusal
 - Accept regular file metadata for a file: `src/app/integration/look_tests.rs::path_kinds`
@@ -1900,7 +1908,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Open record can be restored; closed record cannot be restored again: `src/app/integration/import_restore_tests.rs::import_and_restore_settings` (`ruff.toml`)
 
 ## read_overrides
-- An unset, empty or non-absolute home reads no config: `src/app/read_overrides_tests.rs::read_overrides_without_home` (`unset`, `empty`, `relative`)
+- An unset, empty or non-absolute home gives no overrides from the config the caller read: `src/app/read_overrides_tests.rs::read_overrides_without_home` (`unset`, `empty`, `relative`)
 
 ## read_record_text
 - Missing record leaves nothing to remove: `tests/install/uninstall.rs::uninstall_without_record_succeeds_without_removing_anything`
@@ -1989,11 +1997,11 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Error kind is Other: `src/home_files/refusal_tests.rs::refusal_names_the_path_it_will_not_write_through`
 
 ## RefusalOverrides::has
-- Only the setting that is set gives true: `src/refusal_overrides_tests.rs::has` (`set`, `unset`, `other`)
+- Only the setting that is set gives true: `src/refusal_overrides/refusal_overrides_tests.rs::has` (`set`, `unset`, `other`)
 
 ## RefusalOverrides::in_force
-- No settings set gives an empty list: `src/refusal_overrides_tests.rs::in_force` (`none`)
-- Lists the settings set in name order: `src/refusal_overrides_tests.rs::in_force` (`records`, `reverse`)
+- No settings set gives an empty list: `src/refusal_overrides/refusal_overrides_tests.rs::in_force` (`none`)
+- Lists the settings set in name order: `src/refusal_overrides/refusal_overrides_tests.rs::in_force` (`records`, `reverse`)
 
 ## refused_folder_why
 - A link or reparse point refusal names the folder and ends in ` (override: install_record_through_links)`: `src/install/plan/refused_folder_why_tests.rs::refused_folder_why_names_the_folder_and_what` (`symbolic link`, `reparse point`)
@@ -2851,6 +2859,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Return no folders for an unrelated path: `src/install/plan/state_folders_tests.rs::state_folders_lists_the_folders_below_home_outermost_first` (`outside home`)
 
 ## state_json
+- `overrides` is `{"in_force": [...]}` with no `not_applied` key: `src/output/state_json_tests.rs::state_json_given_sizes_and_lines` (`two settings`)
 - No home gives null entries, recording false and bounds: `src/output/state_json_tests.rs::state_json_given_sizes_and_lines` (`no home folder`)
 - Missing entries retain paths and null fields without not_read: `src/output/state_json_tests.rs::state_json_given_sizes_and_lines` (`nothing there`)
 - Unreadable entries include not_read and null fields: `src/output/state_json_tests.rs::state_json_given_sizes_and_lines` (`state folder refused`)
@@ -2890,6 +2899,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - ESC, NUL and CR in last.time are written as `\u001b`, `\u0000` and `\r`, never raw, and parse back: `src/output/state_json_tests.rs::state_json_escapes_control_characters` (`esc in last.time`, `nul in last.time`, `cr in last.time`)
 
 ## state_text
+- Settings in force are listed in name order: `src/output/state_text_tests.rs::state_text_given_sizes_and_lines` (`two settings`)
 - No home prints only absent variable and no-state line: `src/output/state_text_tests.rs::state_text_given_sizes_and_lines` (`no home folder`)
 - Missing paths marked none: `src/output/state_text_tests.rs::state_text_given_sizes_and_lines` (`nothing there`)
 - Refused paths carry reason: `src/output/state_text_tests.rs::state_text_given_sizes_and_lines` (`state folder refused`)

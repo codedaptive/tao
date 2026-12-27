@@ -115,43 +115,78 @@ fn append_savings_log_file_links() {
     }
 }
 
-#[cfg(unix)]
+#[cfg(any(unix, windows))]
 #[test]
 fn append_telemetry_line_file_links() {
+    #[cfg(unix)]
     use std::os::unix::fs::symlink;
+    #[cfg(windows)]
+    use std::os::windows::fs::symlink_file as symlink;
+    let mut failed = Vec::new();
     for (name, bound, expected, older) in [
-        ("append", 100, "old\nnew\n", None),
-        ("rotation", 5, "new\n", Some("old\n")),
+        ("append", 100, Some("old\nnew\n"), None),
+        ("rotation", 5, Some("new\n"), Some("old\n")),
+        ("dangling", 100, None, None),
     ] {
-        let home = Home::new();
-        let folder = home.0.join(".local/state/cctao/telemetry");
-        fs::create_dir_all(&folder).unwrap();
-        let target = home.0.join("actual.log");
-        let link = folder.join("root.jsonl");
-        fs::write(&target, b"old\n").unwrap();
-        symlink(&target, &link).unwrap();
-        append_telemetry_line(&host::Disk, Some(&home.0), "root", "new", bound, &overrides());
-        assert_eq!(fs::read_to_string(&target).unwrap(), expected, "{name}");
-        if let Some(text) = older { assert_eq!(fs::read_to_string(home.0.join("actual.log.1")).unwrap(), text, "{name}"); }
-        assert!(fs::symlink_metadata(&link).unwrap().file_type().is_symlink(), "{name}");
+        let result = std::panic::catch_unwind(|| {
+            let home = Home::new();
+            let folder = home.0.join(".local/state/cctao/telemetry");
+            fs::create_dir_all(&folder).unwrap();
+            let target = home.0.join("actual.log");
+            let link = folder.join("root.jsonl");
+            if expected.is_some() { fs::write(&target, b"old\n").unwrap(); }
+            symlink(&target, &link).unwrap();
+            append_telemetry_line(&host::Disk, Some(&home.0), "root", "new", bound, &overrides());
+            if let Some(text) = expected { assert_eq!(fs::read_to_string(&target).unwrap(), text, "{name}"); }
+            if let Some(text) = older { assert_eq!(fs::read_to_string(home.0.join("actual.log.1")).unwrap(), text, "{name}"); }
+            assert!(fs::symlink_metadata(&link).unwrap().file_type().is_symlink(), "{name}");
+            if name == "dangling" {
+                assert!(!target.exists(), "{name}");
+                let entries: Vec<_> = fs::read_dir(&folder).unwrap().map(|entry| entry.unwrap().path()).collect();
+                assert_eq!(entries, [link.clone()], "{name}");
+                let entries: Vec<_> = fs::read_dir(&home.0).unwrap().map(|entry| entry.unwrap().path()).collect();
+                assert_eq!(entries, [home.0.join(".local")], "{name}");
+            }
+        });
+        if result.is_err() { failed.push(name); }
     }
+    assert!(failed.is_empty(), "failed rows: {failed:?}");
 }
 
-#[cfg(unix)]
+#[cfg(any(unix, windows))]
 #[test]
 fn append_session_keys_file_links() {
+    #[cfg(unix)]
     use std::os::unix::fs::symlink;
-    for (name, bound, expected) in [("append", 100, "old\nnew\n"), ("restart", 5, "new\n")] {
-        let home = Home::new();
-        let folder = home.0.join(".local/state/cctao/sessions");
-        fs::create_dir_all(&folder).unwrap();
-        let target = home.0.join("actual.keys");
-        let link = folder.join("test.keys");
-        fs::write(&target, b"old\n").unwrap();
-        symlink(&target, &link).unwrap();
-        append_session_keys(&host::Disk, Some(&home.0), "test", &["new".into()],
-            &StateBound { keys_bytes: bound, ..StateBound::DEFAULT }, 0, &overrides());
-        assert_eq!(fs::read_to_string(&target).unwrap(), expected, "{name}");
-        assert!(fs::symlink_metadata(&link).unwrap().file_type().is_symlink(), "{name}");
+    #[cfg(windows)]
+    use std::os::windows::fs::symlink_file as symlink;
+    let mut failed = Vec::new();
+    for (name, bound, expected) in [
+        ("append", 100, Some("old\nnew\n")),
+        ("restart", 5, Some("new\n")),
+        ("dangling", 100, None),
+    ] {
+        let result = std::panic::catch_unwind(|| {
+            let home = Home::new();
+            let folder = home.0.join(".local/state/cctao/sessions");
+            fs::create_dir_all(&folder).unwrap();
+            let target = home.0.join("actual.keys");
+            let link = folder.join("test.keys");
+            if expected.is_some() { fs::write(&target, b"old\n").unwrap(); }
+            symlink(&target, &link).unwrap();
+            append_session_keys(&host::Disk, Some(&home.0), "test", &["new".into()],
+                &StateBound { keys_bytes: bound, ..StateBound::DEFAULT }, 0, &overrides());
+            if let Some(text) = expected { assert_eq!(fs::read_to_string(&target).unwrap(), text, "{name}"); }
+            assert!(fs::symlink_metadata(&link).unwrap().file_type().is_symlink(), "{name}");
+            if name == "dangling" {
+                assert!(!target.exists(), "{name}");
+                let entries: Vec<_> = fs::read_dir(&folder).unwrap().map(|entry| entry.unwrap().path()).collect();
+                assert_eq!(entries, [link.clone()], "{name}");
+                let entries: Vec<_> = fs::read_dir(&home.0).unwrap().map(|entry| entry.unwrap().path()).collect();
+                assert_eq!(entries, [home.0.join(".local")], "{name}");
+            }
+        });
+        if result.is_err() { failed.push(name); }
     }
+    assert!(failed.is_empty(), "failed rows: {failed:?}");
 }

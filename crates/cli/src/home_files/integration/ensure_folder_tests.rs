@@ -27,7 +27,7 @@ fn ensure_folder_makes_or_accepts_folders_and_refuses_files() {
             if is_file { fs::write(&path, b"unchanged").unwrap(); }
             else { fs::create_dir(&path).unwrap(); }
         }
-        let result = ensure_folder(&path);
+        let result = ensure_folder(&path, None);
         if is_file {
             assert_eq!(result.unwrap_err().to_string(), format!("{} is not where cctao writes under HOME", path.display()), "{name}");
             assert_eq!(fs::read(&path).unwrap(), b"unchanged", "{name}");
@@ -43,7 +43,7 @@ fn ensure_folder_returns_not_found_when_parent_is_missing() {
     let home = Home::new();
     let parent = home.0.join("missing");
     let child = parent.join("child");
-    assert_eq!(ensure_folder(&child).unwrap_err().kind(), std::io::ErrorKind::NotFound);
+    assert_eq!(ensure_folder(&child, None).unwrap_err().kind(), std::io::ErrorKind::NotFound);
     assert!(!parent.exists());
 }
 
@@ -54,7 +54,7 @@ fn ensure_folder_returns_metadata_error_for_a_file_parent() {
     let parent = home.0.join("file");
     fs::write(&parent, b"unchanged").unwrap();
     let child = parent.join("child");
-    assert_eq!(ensure_folder(&child).unwrap_err().kind(), std::io::ErrorKind::NotADirectory);
+    assert_eq!(ensure_folder(&child, None).unwrap_err().kind(), std::io::ErrorKind::NotADirectory);
     assert_eq!(fs::read(&parent).unwrap(), b"unchanged");
     assert!(!child.exists());
 }

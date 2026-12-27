@@ -14,7 +14,6 @@ mod look_why_with_setting;
 mod metadata_refusal;
 mod output;
 mod refusal_overrides;
-mod refusal_overrides_in_force;
 mod rfc3339_secs;
 mod ruff_import;
 mod utf8_args;
@@ -40,8 +39,6 @@ mod look_why_with_setting_tests;
 mod native_absolute;
 #[cfg(test)]
 mod native_absolute_tests;
-#[cfg(test)]
-mod refusal_overrides_tests;
 #[cfg(test)]
 mod rfc3339_secs_tests;
 #[cfg(test)]

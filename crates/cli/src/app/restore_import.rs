@@ -1,6 +1,7 @@
 use super::check_restore::check_restore;
 use super::import_hash::import_hash;
-use super::imports_path::{imports_path, ImportsPlace};
+use super::imports_path::imports_path;
+use super::imports_place::ImportsPlace;
 use super::put_tables_back::put_tables_back;
 use super::restore_facts_of::restore_facts_of;
 use super::restore_refusal::RestoreRefusal;

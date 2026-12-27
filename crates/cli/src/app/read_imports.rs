@@ -1,4 +1,5 @@
-use super::imports_path::{imports_path, ImportsPlace};
+use super::imports_path::imports_path;
+use super::imports_place::ImportsPlace;
 use crate::home_files::{open_imports, read_under_home, ImportRecord, IMPORTS_FILE};
 use std::fs;
 
