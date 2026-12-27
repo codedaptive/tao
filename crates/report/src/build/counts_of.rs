@@ -19,6 +19,7 @@ impl Counts {
             covers_nothing: lengths.covers_nothing,
             expired: lengths.expired,
             unverified: lengths.unverified,
+            uncertain: 0,
         }
     }
 }

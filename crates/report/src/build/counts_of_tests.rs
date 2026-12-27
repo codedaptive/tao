@@ -41,6 +41,7 @@ fn findings_are_counted_by_severity_and_kind_and_the_rest_carried() {
                 covers_nothing: 9,
                 expired: 10,
                 unverified: 11,
+                uncertain: 0,
             },
         ),
         (
@@ -68,6 +69,7 @@ fn findings_are_counted_by_severity_and_kind_and_the_rest_carried() {
                 covers_nothing: 4,
                 expired: 3,
                 unverified: 7,
+                uncertain: 0,
             },
         ),
     ];

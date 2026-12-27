@@ -11,6 +11,7 @@ mod report_day;
 mod report_day_at;
 mod report_with_settings_silenced;
 mod report_with_skipped;
+mod report_with_uncertain;
 mod stderr_tail;
 mod watch_ids;
 
@@ -34,6 +35,8 @@ mod report_tests;
 mod report_with_settings_silenced_tests;
 #[cfg(test)]
 mod report_with_skipped_tests;
+#[cfg(test)]
+mod report_with_uncertain_tests;
 #[cfg(test)]
 mod stderr_tail_tests;
 #[cfg(test)]

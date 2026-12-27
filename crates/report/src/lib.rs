@@ -21,5 +21,5 @@ pub use oids::Oid;
 pub use types::{
     ApprovalCheck, ApprovalsReport, BaseMode, Counts, CoversNothing, EngineVersion, Expired, Failed, NotApplicable,
     NotAvailable, RecordFinding, ReportPorts, RuleCount, RuleRecord, RuleState, SettingsSilencer, SettingsSource,
-    Silenced, Skipped, Unverified,
+    Silenced, Skipped, Uncertain, Unverified,
 };

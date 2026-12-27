@@ -86,6 +86,7 @@ pub(crate) fn assemble_report_checked(
         not_available,
         failed,
         skipped: Vec::new(),
+        uncertain: Vec::new(),
         base,
         base_mode: None,
         covers_nothing,

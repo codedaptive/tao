@@ -19,6 +19,7 @@ mod settings_silencer;
 mod settings_source;
 mod silenced;
 mod skipped;
+mod uncertain;
 mod unverified;
 
 #[cfg(test)]
@@ -60,6 +61,8 @@ mod silenced_tests;
 #[cfg(test)]
 mod skipped_tests;
 #[cfg(test)]
+mod uncertain_tests;
+#[cfg(test)]
 mod unverified_tests;
 
 pub use approval_check::ApprovalCheck;
@@ -81,4 +84,5 @@ pub use settings_silencer::SettingsSilencer;
 pub use settings_source::SettingsSource;
 pub use silenced::Silenced;
 pub use skipped::Skipped;
+pub use uncertain::Uncertain;
 pub use unverified::Unverified;

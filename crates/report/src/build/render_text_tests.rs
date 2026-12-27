@@ -5,7 +5,7 @@ use crate::{
 use rules::{Engine, Exception, Finding, Kind, RelPath, Severity};
 
 const ZERO_COUNTS: &str = "0 findings (0 errors, 0 warnings; 0 security), 0 silenced, 0 exceptions in force, \
-    0 not available, 0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\n";
+    0 not available, 0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified, 0 uncertain\n";
 
 fn empty() -> Report {
     Report::default()
@@ -160,13 +160,14 @@ fn the_counts_line_carries_each_count_in_its_place() {
             covers_nothing: 12,
             expired: 13,
             unverified: 0,
+            uncertain: 0,
         },
         ..empty()
     };
     assert_eq!(
         render_text(&report),
         "9 findings (4 errors, 5 warnings; 3 security), 2 silenced, 6 exceptions in force, 7 not available, \
-         8 failed, 10 not applicable, 12 covers nothing, 13 expired, 0 unverified\n"
+         8 failed, 10 not applicable, 12 covers nothing, 13 expired, 0 unverified, 0 uncertain\n"
     );
 }
 
@@ -219,12 +220,12 @@ fn a_not_applicable_rule_is_only_counted() {
     assert_eq!(
         render_text(&report),
         "0 findings (0 errors, 0 warnings; 0 security), 0 silenced, 0 exceptions in force, 0 not available, \
-         0 failed, 1 not applicable, 0 covers nothing, 0 expired, 0 unverified\n"
+         0 failed, 1 not applicable, 0 covers nothing, 0 expired, 0 unverified, 0 uncertain\n"
     );
 }
 
 #[test]
-fn skipped_lines_follow_failures_and_precede_coverage_without_changing_the_summary() {
+fn skipped_and_uncertain_lines_precede_coverage_and_uncertain_is_counted() {
     let report = Report {
         failed: vec![failed(Some(2))],
         covers_nothing: vec![covers_nothing("r4", Engine::AstGrep)],
@@ -235,15 +236,24 @@ fn skipped_lines_follow_failures_and_precede_coverage_without_changing_the_summa
         crate::Skipped { rule: "z".into(), engine: Engine::Ruff, path: RelPath::new("z.py"), why: "missing".into() },
         crate::Skipped { rule: "a".into(), engine: Engine::Clippy, path: RelPath::new("a.rs"), why: "unreadable".into() },
     ];
-    for (files, lines) in [
-        (vec![], ""),
-        (entries, "skipped: z.py (z): missing\nskipped: a.rs (a): unreadable\n"),
+    let uncertain = vec![
+        crate::Uncertain { rule: "u".into(), engine: Engine::Clippy, path: RelPath::new("a.rs"), why: "no lines".into() },
+        crate::Uncertain { rule: "v".into(), engine: Engine::Ruff, path: RelPath::new("b.py"), why: "binary".into() },
+    ];
+    for (name, files, uncertain, count, lines, summary) in [
+        ("empty", vec![], vec![], 0, "", "0 uncertain"),
+        ("skipped", entries.clone(), vec![], 0, "skipped: z.py (z): missing\nskipped: a.rs (a): unreadable\n", "0 uncertain"),
+        ("uncertain after skipped", entries, uncertain, 2,
+         "skipped: z.py (z): missing\nskipped: a.rs (a): unreadable\nuncertain: a.rs (u): no lines\nuncertain: b.py (v): binary\n", "2 uncertain"),
     ] {
-        assert_eq!(render_text(&report.clone().with_skipped(files)), format!(
+        let mut row = report.clone().with_skipped(files);
+        row.uncertain = uncertain;
+        row.counts.uncertain = count;
+        assert_eq!(render_text(&row), format!(
             "failed: r2 (ruff), exit 2\n{lines}covers nothing: r4 (ast-grep)\n\
              0 findings (0 errors, 0 warnings; 0 security), 0 silenced, 0 exceptions in force, 0 not available, \
-             1 failed, 0 not applicable, 1 covers nothing, 0 expired, 0 unverified\n"
-        ));
+             1 failed, 0 not applicable, 1 covers nothing, 0 expired, 0 unverified, {summary}\n"
+        ), "{name}");
     }
 }
 
@@ -274,7 +284,7 @@ fn covers_nothing_lines_come_after_failed_lines_and_before_the_engines_line() {
     let expected = "failed: r2 (ruff), exit 2\ncovers nothing: r4 (ast-grep)\n\
 engines: ruff 0.6.0\n\
 0 findings (0 errors, 0 warnings; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 1 failed, \
-2 not applicable, 3 covers nothing, 0 expired, 0 unverified\n";
+2 not applicable, 3 covers nothing, 0 expired, 0 unverified, 0 uncertain\n";
     assert_eq!(render_text(&report), expected);
 }
 
@@ -304,7 +314,7 @@ expired: zz b.rs (expired 2026-11-30)\n\
 expired: aa a.rs (expired 2026-11-30)\n\
 engines: ruff 0.6.0\n\
 0 findings (0 errors, 0 warnings; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed, \
-4 not applicable, 5 covers nothing, 6 expired, 0 unverified\n";
+4 not applicable, 5 covers nothing, 6 expired, 0 unverified, 0 uncertain\n";
     assert_eq!(render_text(&report), expected);
 }
 
@@ -326,7 +336,7 @@ fn unverified_lines_follow_expired_and_precede_engines() {
         "expired: old old.rs (expired 2026-11-30)\nunverified: first a.rs (no signature)\n\
          unverified: second b.rs (unknown author)\nengines: ruff 0.6.0\n\
          0 findings (0 errors, 0 warnings; 0 security), 0 silenced, 0 exceptions in force, 0 not available, \
-         0 failed, 0 not applicable, 0 covers nothing, 1 expired, 2 unverified\n"
+         0 failed, 0 not applicable, 0 covers nothing, 1 expired, 2 unverified, 0 uncertain\n"
     );
 }
 
@@ -335,31 +345,31 @@ fn counts_line_nouns_agree_with_each_count() {
     let cases = [
         ("findings 0", [0, 1, 1, 2],
          "0 findings (1 error, 1 warning; 0 security), 0 silenced, 2 exceptions in force, 0 not available, \
-          0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\n"),
+          0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified, 0 uncertain\n"),
         ("findings 1", [1, 1, 1, 2],
          "1 finding (1 error, 1 warning; 0 security), 0 silenced, 2 exceptions in force, 0 not available, \
-          0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\n"),
+          0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified, 0 uncertain\n"),
         ("findings 2", [2, 1, 1, 2],
          "2 findings (1 error, 1 warning; 0 security), 0 silenced, 2 exceptions in force, 0 not available, \
-          0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\n"),
+          0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified, 0 uncertain\n"),
         ("errors 0", [2, 0, 1, 2],
          "2 findings (0 errors, 1 warning; 0 security), 0 silenced, 2 exceptions in force, 0 not available, \
-          0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\n"),
+          0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified, 0 uncertain\n"),
         ("errors 2", [2, 2, 1, 2],
          "2 findings (2 errors, 1 warning; 0 security), 0 silenced, 2 exceptions in force, 0 not available, \
-          0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\n"),
+          0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified, 0 uncertain\n"),
         ("warnings 0", [2, 1, 0, 2],
          "2 findings (1 error, 0 warnings; 0 security), 0 silenced, 2 exceptions in force, 0 not available, \
-          0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\n"),
+          0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified, 0 uncertain\n"),
         ("warnings 2", [2, 1, 2, 2],
          "2 findings (1 error, 2 warnings; 0 security), 0 silenced, 2 exceptions in force, 0 not available, \
-          0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\n"),
+          0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified, 0 uncertain\n"),
         ("exceptions 0", [2, 1, 1, 0],
          "2 findings (1 error, 1 warning; 0 security), 0 silenced, 0 exceptions in force, 0 not available, \
-          0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\n"),
+          0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified, 0 uncertain\n"),
         ("exceptions 1", [2, 1, 1, 1],
          "2 findings (1 error, 1 warning; 0 security), 0 silenced, 1 exception in force, 0 not available, \
-          0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified\n"),
+          0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified, 0 uncertain\n"),
     ];
     let mut failures = Vec::new();
     for (name, [findings, errors, warnings, exceptions], expected) in cases {

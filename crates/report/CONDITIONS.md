@@ -43,6 +43,7 @@ Each public function, one line per condition, with the test that checks it.
 - the base filter runs before exceptions: tests/new_only.rs::base_filter_precedes_exception_matching
 - a folder outside the repository is ReportError::Folder; a base naming no commit is ReportError::Vcs: tests/new_only.rs::new_report_with_base_errors; the why text of each refusal, and a failed Repo::top: see top_and_folder(...)
 - with a base, a failed untracked_entries is ReportError::Vcs with that RepoError: build/build_report_with_no_files_checked_tests.rs::a_failed_untracked_listing_is_vcs
+- in the added-lines mode a changed file with no added lines and a finding gives one uncertain entry and counts 1; the finding is dropped: ::changed_finding_without_added_lines_is_listed_as_uncertain; which files and rules: see uncertain_without_added(...)
 - a failed changes or added_lines question: see added_since(...)
 - exceptions, ordering, counts, expired, record and watch rules: see assemble_report_checked(...)
 
@@ -106,6 +107,9 @@ Each public function, one line per condition, with the test that checks it.
 ## ranges_by_path(added)
 - each file's runs become its half-open ranges, as given; a file that only lost lines has none; several paths, or none: base/ranges_by_path_tests.rs::ranges_by_path_preserves_files_and_runs
 
+## uncertain_without_added(findings, changes, added, folder, left_out)
+- one entry per (path, rule) for a non-git finding in a changed, non-added file with no or an empty added range; a ranged, added or untracked file, a git finding, and a watch or out-of-play rule give none; renames count; a subfolder rule file re-roots and keeps the finding's path; sorted by path then rule: base/uncertain_without_added_tests.rs::uncertain_without_added_selects_unique_sorted_changed_findings
+
 ## slash_joined(path)
 - components are joined with '/': base/slash_joined_tests.rs::joins_path_components_with_slashes
 - a non-UTF-8 file name or folder gives None (unix): ::rejects_non_utf8_components
@@ -114,7 +118,7 @@ Each public function, one line per condition, with the test that checks it.
 - at the epoch, the date is the text "1970-01-01" and the day is the Date 1970-01-01: build/report_day_at_tests.rs::report_day_at_epoch; the day holding a second: see utc_day(...)
 
 ## Counts::of(findings, lengths)
-- findings counted by severity and kind, the list lengths carried, skipped 0: build/counts_of_tests.rs::findings_are_counted_by_severity_and_kind_and_the_rest_carried
+- findings counted by severity and kind, the list lengths carried, skipped and uncertain 0: build/counts_of_tests.rs::findings_are_counted_by_severity_and_kind_and_the_rest_carried
 
 ## expired_entry(exception)
 - an exception with expires gives its entry (date as YYYY-MM-DD, fields carried); without expires, None: build/expired_entry_tests.rs::an_exception_gives_its_expired_entry_only_with_expires
@@ -148,8 +152,8 @@ Each public function, one line per condition, with the test that checks it.
 - not-available and failed lines (code / no code), not-available first: ::not_available_lines_come_before_failed_lines, ::a_failed_rule_without_a_code_says_no_exit_code
 - the engines line: report order, not sorted, version unknown, untested, after failed and before counts: ::the_engines_line_is_not_sorted, ::an_untested_engine_says_untested_after_its_version_text, ::the_engines_line_comes_after_failed_lines_and_before_counts
 - not applicable is only counted: ::a_not_applicable_rule_is_only_counted
-- skipped, covers-nothing, expired and unverified lines in their places: ::skipped_lines_follow_failures_and_precede_coverage_without_changing_the_summary, ::covers_nothing_lines_keep_report_order, ::covers_nothing_lines_come_after_failed_lines_and_before_the_engines_line, ::expired_lines_come_after_covers_nothing_lines_and_before_the_engines_line, ::unverified_lines_follow_expired_and_precede_engines
-- each count in its place: ::the_counts_line_carries_each_count_in_its_place, and the unverified count: ::unverified_lines_follow_expired_and_precede_engines; settings silencers counted: see Report::with_settings_silenced(...)
+- skipped, uncertain, covers-nothing, expired and unverified lines in their places: ::skipped_and_uncertain_lines_precede_coverage_and_uncertain_is_counted, ::covers_nothing_lines_keep_report_order, ::covers_nothing_lines_come_after_failed_lines_and_before_the_engines_line, ::expired_lines_come_after_covers_nothing_lines_and_before_the_engines_line, ::unverified_lines_follow_expired_and_precede_engines
+- each count in its place: ::the_counts_line_carries_each_count_in_its_place, the unverified count: ::unverified_lines_follow_expired_and_precede_engines, and the uncertain count, 0 and 2: ::skipped_and_uncertain_lines_precede_coverage_and_uncertain_is_counted; settings silencers counted: see Report::with_settings_silenced(...)
 - the four nouns agree with 0, 1 and 2: ::counts_line_nouns_agree_with_each_count
 
 ## silenced_by_rule(rules, silenced, settings)
@@ -192,6 +196,12 @@ Each public function, one line per condition, with the test that checks it.
 
 ## Report::with_skipped(entries)
 - replaces only the list, in order, and its count: build/report_with_skipped_tests.rs::with_skipped_replaces_only_the_ordered_list_and_its_count
+
+## Report::with_uncertain(entries)
+- empty in gives an empty list and 0; entries sorted by path then rule; appends to entries already held; nothing else changes: build/report_with_uncertain_tests.rs::with_uncertain_appends_sorts_and_counts_without_changing_other_fields
+
+## Uncertain (serde)
+- serialized as rule, engine, path, why: types/uncertain_tests.rs::serializes_uncertain_in_field_order
 
 ## EngineVersion::new / with_tested
 - both fields stored as given, tested true: types/engine_version_new_tests.rs::both_fields_are_stored_as_given_and_tested_is_true

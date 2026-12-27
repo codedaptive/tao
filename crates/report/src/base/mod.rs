@@ -12,6 +12,7 @@ mod pick_caused;
 mod ranges_by_path;
 mod slash_joined;
 mod top_and_folder;
+mod uncertain_without_added;
 
 #[cfg(test)]
 mod added_since_tests;
@@ -41,6 +42,8 @@ mod ranges_by_path_tests;
 mod slash_joined_tests;
 #[cfg(test)]
 mod top_and_folder_tests;
+#[cfg(test)]
+mod uncertain_without_added_tests;
 
 pub use change_rule_ids::change_rule_ids;
 pub use keep_caused::keep_caused;
@@ -50,6 +53,7 @@ pub(crate) use fold_added_files::fold_added_files;
 pub(crate) use fold_untracked::fold_untracked;
 pub(crate) use keep_added::keep_added;
 pub(crate) use top_and_folder::top_and_folder;
+pub(crate) use uncertain_without_added::uncertain_without_added;
 
 use folder_from_top::folder_from_top;
 use in_folder::in_folder;

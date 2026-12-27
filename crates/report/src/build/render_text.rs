@@ -1,4 +1,4 @@
-use crate::{CoversNothing, EngineVersion, Expired, Failed, NotAvailable, Report, Skipped, Unverified};
+use crate::{CoversNothing, EngineVersion, Expired, Failed, NotAvailable, Report, Skipped, Uncertain, Unverified};
 use rules::{Finding, Kind};
 
 pub fn render_text(report: &Report) -> String {
@@ -7,6 +7,7 @@ pub fn render_text(report: &Report) -> String {
     report.not_available.iter().for_each(|rule| text.push_str(&not_available_line(rule)));
     report.failed.iter().for_each(|rule| text.push_str(&failed_line(rule)));
     report.skipped.iter().for_each(|entry| text.push_str(&skipped_line(entry)));
+    report.uncertain.iter().for_each(|entry| text.push_str(&uncertain_line(entry)));
     report.covers_nothing.iter().for_each(|rule| text.push_str(&covers_nothing_line(rule)));
     report.expired.iter().for_each(|exception| text.push_str(&expired_line(exception)));
     report.unverified.iter().for_each(|exception| text.push_str(&unverified_line(exception)));
@@ -14,7 +15,7 @@ pub fn render_text(report: &Report) -> String {
     let counts = &report.counts;
     text.push_str(&format!(
         "{} ({}, {}; {} security), {} silenced, {} in force, {} not available, \
-         {} failed, {} not applicable, {} covers nothing, {} expired, {} unverified\n",
+         {} failed, {} not applicable, {} covers nothing, {} expired, {} unverified, {} uncertain\n",
         counted(counts.findings, "finding"),
         counted(counts.errors, "error"),
         counted(counts.warnings, "warning"),
@@ -27,6 +28,7 @@ pub fn render_text(report: &Report) -> String {
         counts.covers_nothing,
         counts.expired,
         counts.unverified,
+        counts.uncertain,
     ));
     text
 }
@@ -67,6 +69,10 @@ fn not_available_line(rule: &NotAvailable) -> String {
 
 fn skipped_line(entry: &Skipped) -> String {
     format!("skipped: {} ({}): {}\n", entry.path.as_str(), entry.rule, entry.why)
+}
+
+fn uncertain_line(entry: &Uncertain) -> String {
+    format!("uncertain: {} ({}): {}\n", entry.path.as_str(), entry.rule, entry.why)
 }
 
 fn covers_nothing_line(rule: &CoversNothing) -> String {
