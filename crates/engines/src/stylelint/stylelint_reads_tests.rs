@@ -11,19 +11,25 @@ type Row<'a> = (Option<&'a str>, &'a [(&'a str, &'a str)], Result<&'a [&'a str],
 
 #[test]
 fn stylelint_reads_lists_applicable_configs() {
-    #[cfg(not(target_os = "macos"))]
-    {
-        #[cfg(windows)]
-        let config = "/h/AppData/Roaming/stylelint/Config/config.json";
-        #[cfg(not(windows))]
-        let config = "/h/.config/stylelint/config.json";
+    let text = |paths: &[PathBuf]| paths.iter().map(|path| path.to_string_lossy().into_owned()).collect::<Vec<_>>();
+    if !cfg!(target_os = "macos") {
+        let config = if cfg!(windows) {
+            "/h/AppData/Roaming/stylelint/Config/config.json"
+        } else {
+            "/h/.config/stylelint/config.json"
+        };
+        let expected = if cfg!(windows) {
+            Path::new("/h").join("AppData").join("Roaming").join("stylelint").join("Config").join("config.json")
+        } else {
+            PathBuf::from(config)
+        };
         let at = ReadsAt {
             folder: Path::new("/h/r/app"), top: Path::new("/h/r"), files: &[RelPath::new("a.css")],
             fs: &FakeFiles::new().with_file(config, "{}"),
             env: &|key| (key == "HOME").then(|| "/h".into()),
         };
         let rule = Rule::new("r", Engine::Stylelint, "color-no-invalid-hex");
-        assert_eq!(stylelint_reads(&rule, &at), Ok(vec![PathBuf::from(config)]), "HOME only");
+        assert_eq!(stylelint_reads(&rule, &at).map(|paths| text(&paths)), Ok(text(&[expected])), "HOME only");
     }
     let global = if cfg!(target_os = "macos") {
         "/h/Library/Preferences/stylelint/config.json"
@@ -90,7 +96,6 @@ fn stylelint_reads_lists_applicable_configs() {
         let expected = expected.map(|paths| paths.iter().map(PathBuf::from).collect::<Vec<_>>()).map_err(String::from);
         assert_eq!(stylelint_reads(&rule, &at).map_err(|why| why.replace('\\', "/")), expected, "{present:?}");
     }
-    let text = |paths: &[PathBuf]| paths.iter().map(|path| path.to_string_lossy().into_owned()).collect::<Vec<_>>();
     let check_text = |label: &str, present: &str, body: &str, expected: PathBuf| {
         let at = ReadsAt {
             folder: Path::new("/h/r/app"), top: Path::new("/h/r"), files: &[RelPath::new("a.css")],
@@ -101,12 +106,6 @@ fn stylelint_reads_lists_applicable_configs() {
         assert_eq!(got.map(|paths| text(&paths)), Ok(text(&[expected])), "{label}");
     };
     if cfg!(windows) {
-        check_text(
-            "Windows separators: global folder, stylelint_reads.rs:84-86",
-            "/h/AppData/Roaming/stylelint/Config/config.json",
-            "{}",
-            Path::new("/h").join("AppData").join("Roaming").join("stylelint").join("Config").join("config.json"),
-        );
         check_text(
             "Windows separators: .config name, stylelint_reads.rs:64-65",
             "/h/r/.config/stylelintrc.yml",

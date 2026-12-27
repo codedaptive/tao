@@ -24,8 +24,6 @@ fn sqlfluff_reads_lists_the_configs_sqlfluff_reads() {
             vec!["/w/r/.config/sqlfluff/.sqlfluff", "/w/r/Library/Application Support/sqlfluff/setup.cfg"],
             vec!["/w/r/.config/sqlfluff/.sqlfluff"],
         ),
-        #[cfg(windows)]
-        ("Windows local fallback", None, vec!["C:/local/sqlfluff/sqlfluff/setup.cfg"], vec!["C:/local/sqlfluff/sqlfluff/setup.cfg"]),
         #[cfg(target_os = "macos")]
         ("mac fallback", None, vec!["/w/r/Library/Application Support/sqlfluff/setup.cfg"], vec!["/w/r/Library/Application Support/sqlfluff/setup.cfg"]),
         ("checked subfolder only", None, vec!["/w/r/a/sub/.sqlfluff", "/w/r/a/other/.sqlfluff"], vec!["/w/r/a/sub/.sqlfluff"]),

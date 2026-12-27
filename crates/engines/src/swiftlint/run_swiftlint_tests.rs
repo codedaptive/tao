@@ -157,6 +157,37 @@ fn run_swiftlint_carries_nested_uncertainty() {
 }
 
 #[test]
+fn run_swiftlint_writes_no_uncertainty_when_the_run_fails() {
+    use crate::types::{Stop, Uncertain};
+    use std::cell::Cell;
+
+    let folder = Path::new(FAKE_TOP);
+    let repo = fake_copy(&["Sources/App/x.swift"]);
+    let files = FakeFiles::new()
+        .with_file(folder.join("Sources/App/.swiftlint.yml"), "disabled_rules: a\n")
+        .with_file(folder.join("Sources/App/x.swift"), "");
+    let rule = Rule::new("casts", Engine::SwiftLint, "force_cast");
+    let prior = Uncertain { rule: "prior".into(), engine: Engine::Git, path: RelPath::new("prior"), why: "prior".into() };
+    let nested = Uncertain { rule: "casts".into(), engine: Engine::SwiftLint, path: RelPath::new("Sources/App/.swiftlint.yml"), why: "disables a; cctao cannot tell whether one is another name SwiftLint accepts for force_cast, so files under Sources/App may not be checked for it".into() };
+    for (name, code, stdout, stderr, expected, want) in [
+        ("success", 0, "[]", "", Ok(vec![]), vec![prior.clone(), nested]),
+        (
+            "failed run", 1, "garbage", "Error: bad config",
+            Err(Stop::Failed { code: Some(1), stderr: "Error: bad config".into() }), vec![prior.clone()],
+        ),
+    ] {
+        let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
+        let uncertain = Cell::new(vec![prior.clone()]);
+        let got = check_host(ports, None, |host| {
+            let run = |_: &Cmd| Ok(Output { code: Some(code), stdout: stdout.into(), stderr: stderr.into() });
+            (SWIFTLINT.run)(&SWIFTLINT, &rule, folder, &Host { run: &run, uncertain: &uncertain, ..*host })
+        });
+        assert_eq!(got, expected, "{name}");
+        assert_eq!(uncertain.into_inner(), want, "{name}");
+    }
+}
+
+#[test]
 fn run_swiftlint_appends_only_covered_swift_files_to_the_check() {
     let folder = Path::new(FAKE_TOP);
     let helper = Entry { args: &["version"], pick: Pick::None, ..SWIFTLINT };
