@@ -407,7 +407,11 @@ Bob's outside review (2026-12-02): "The local savings/telemetry file: an obvious
       - `import record: <path>, <lines> lines, <size>, last <time>`, then `  each line: time, folder, the rule
         file, the ruff settings file renamed or cut, the cut tables' bytes and offsets, each written file's hash; or
         the import a restore closed`. The import record is never rotated, since a restore needs every open import,
-        so it shows no older file;
+        so it shows no older file. It lies beside the install record, so its line looks at the state folder's
+        folders as the install record's line does: it follows their links only under `install_record_through_links`
+        (WO-cli-4), and when that setting is unset, a folder refused for a link has a why ending
+        `(override: install_record_through_links)`. A link at `imports.jsonl` itself is refused whether or not the
+        setting is set, and its why has no ending, since no setting lifts it;
     - last, `bound: each log 16 MiB, one older file kept; keys files unchanged for 30 days removed`.
   - Sizes: bytes below 1024 (`512 B`), whole KB below 1 MiB (`312 KB`), then MiB to one place (`16.0 MiB`). Right
     after the path, a file or folder not there says `(none)`, and one refused (a link, or not a regular file) says
