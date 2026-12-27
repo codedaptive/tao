@@ -1,8 +1,8 @@
-use super::{added_since, change_rule_ids, in_folder, line_text, path_from_top, pick_caused, slash_joined};
+use super::{added_since, change_rule_ids, in_folder, is_change, line_text, path_from_top, pick_caused, slash_joined};
 use crate::{Oid, ReportError, ReportPorts};
 use ports::{ChangeKind, ChangedPath, FileError, Files};
 use rules::{Finding, RuleFile};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 pub fn keep_caused(
@@ -21,6 +21,12 @@ pub fn keep_caused(
         .into_iter()
         .filter_map(|(path, ranges)| Some((in_folder(folder, &path)?, ranges)))
         .collect();
+    let change_rules = change_rule_ids(rules);
+    let head_pairs: BTreeSet<_> = head
+        .iter()
+        .filter(|finding| !is_change(finding, &change_rules))
+        .map(|finding| (finding.rule.clone(), finding.path.as_str().to_owned()))
+        .collect();
     let mut head_files: BTreeMap<String, Vec<u8>> = BTreeMap::new();
     let mut head_texts = Vec::with_capacity(head.len());
     for finding in head {
@@ -36,10 +42,13 @@ pub fn keep_caused(
     let mut base_files: BTreeMap<&str, Vec<u8>> = BTreeMap::new();
     let mut base_texts = Vec::with_capacity(base.len());
     for finding in base {
-        let text = match finding.line() {
+        let path = finding.path.as_str();
+        let text = match finding.line().filter(|_| {
+            !is_change(finding, &change_rules)
+                && head_pairs.contains(&(finding.rule.clone(), renamed.get(path).map_or(path, String::as_str).to_owned()))
+        }) {
             None => Vec::new(),
             Some(line) => {
-                let path = finding.path.as_str();
                 if !base_files.contains_key(path) {
                     let bytes = match slash_joined(&path_from_top(folder, path)) {
                         Some(at_top) => ports.repo
@@ -55,7 +64,7 @@ pub fn keep_caused(
         };
         base_texts.push((finding.clone(), text));
     }
-    Ok(pick_caused(head_texts, base_texts, &renamed, &added, &change_rule_ids(rules)))
+    Ok(pick_caused(head_texts, base_texts, &renamed, &added, &change_rules))
 }
 
 fn renamed(changes: Vec<ChangedPath>, top: &Path, folder: &Path, files: &dyn Files) -> BTreeMap<String, String> {

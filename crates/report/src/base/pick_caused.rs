@@ -1,6 +1,5 @@
-//! `pick_caused`: the comparison's pure part, the head findings a change caused, told by key against the base's.
-
-use rules::{Engine, Finding};
+use super::is_change;
+use rules::Finding;
 use std::collections::BTreeMap;
 use std::ops::Range;
 
@@ -8,14 +7,6 @@ use std::ops::Range;
 /// one with a line) and its `what`, with each run of digits read as one `#` when it has a line, exact when not.
 type Key = (String, String, Option<Vec<u8>>, String);
 
-/// The findings of `head` the change caused, in the order `head` gives them. Each finding comes with the text of its
-/// line (empty when it has none, or the line could not be read). A change finding (engine `git`, or a rule of
-/// `change_rules`) is kept as it comes, whatever its line; the base's change findings are ignored. Every other finding
-/// is told by its key: per key, the head findings beyond the base's count of that key are new. Which ones: in the
-/// report's order (path, line, column with none first, rule; ties keep `head`'s order), first those on a line of
-/// `added` for their path, then the last ones. A base finding's path is `renamed`'s entry for it when there is one
-/// (a file renamed since the base), so its key takes the path the head names it by. `renamed` and `added` are keyed by
-/// paths relative to the rule file's folder, as finding paths are; `added` holds 1-based half-open line ranges.
 pub(crate) fn pick_caused(
     head: Vec<(Finding, Vec<u8>)>,
     base: Vec<(Finding, Vec<u8>)>,
@@ -23,13 +14,12 @@ pub(crate) fn pick_caused(
     added: &BTreeMap<String, Vec<Range<u32>>>,
     change_rules: &[&str],
 ) -> Vec<Finding> {
-    let is_change = |finding: &Finding| finding.engine == Engine::Git || change_rules.contains(&finding.rule.as_str());
     let mut at_base: BTreeMap<Key, usize> = BTreeMap::new();
-    for (finding, text) in base.iter().filter(|(finding, _)| !is_change(finding)) {
+    for (finding, text) in base.iter().filter(|(finding, _)| !is_change(finding, change_rules)) {
         let path = renamed.get(finding.path.as_str()).map_or(finding.path.as_str(), String::as_str);
         *at_base.entry(key(finding, path, text)).or_default() += 1;
     }
-    let mut keep: Vec<bool> = head.iter().map(|(finding, _)| is_change(finding)).collect();
+    let mut keep: Vec<bool> = head.iter().map(|(finding, _)| is_change(finding, change_rules)).collect();
     let mut groups: BTreeMap<Key, Vec<usize>> = BTreeMap::new();
     for (i, (finding, text)) in head.iter().enumerate().filter(|(i, _)| !keep[*i]) {
         groups.entry(key(finding, finding.path.as_str(), text)).or_default().push(i);

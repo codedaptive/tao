@@ -4,6 +4,7 @@ mod fold_added_files;
 mod fold_untracked;
 mod folder_from_top;
 mod in_folder;
+mod is_change;
 mod keep_added;
 mod keep_caused;
 mod line_text;
@@ -26,6 +27,8 @@ mod fold_untracked_tests;
 mod folder_from_top_tests;
 #[cfg(test)]
 mod in_folder_tests;
+#[cfg(test)]
+mod is_change_tests;
 #[cfg(test)]
 mod keep_added_tests;
 #[cfg(test)]
@@ -57,6 +60,7 @@ pub(crate) use uncertain_without_added::uncertain_without_added;
 
 use folder_from_top::folder_from_top;
 use in_folder::in_folder;
+use is_change::is_change;
 use line_text::line_text;
 use path_from_top::path_from_top;
 use pick_caused::pick_caused;
