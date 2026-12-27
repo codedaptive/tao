@@ -1,4 +1,5 @@
 mod added_since;
+mod as_head_path;
 mod change_rule_ids;
 mod fold_added_files;
 mod fold_untracked;
@@ -17,6 +18,8 @@ mod uncertain_without_added;
 
 #[cfg(test)]
 mod added_since_tests;
+#[cfg(test)]
+mod as_head_path_tests;
 #[cfg(test)]
 mod change_rule_ids_tests;
 #[cfg(test)]
@@ -58,6 +61,7 @@ pub(crate) use keep_added::keep_added;
 pub(crate) use top_and_folder::top_and_folder;
 pub(crate) use uncertain_without_added::uncertain_without_added;
 
+use as_head_path::as_head_path;
 use folder_from_top::folder_from_top;
 use in_folder::in_folder;
 use is_change::is_change;

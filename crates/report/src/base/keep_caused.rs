@@ -1,4 +1,6 @@
-use super::{added_since, change_rule_ids, in_folder, is_change, line_text, path_from_top, pick_caused, slash_joined};
+use super::{
+    added_since, as_head_path, change_rule_ids, in_folder, is_change, line_text, path_from_top, pick_caused, slash_joined,
+};
 use crate::{Oid, ReportError, ReportPorts};
 use ports::{ChangeKind, ChangedPath, FileError, Files};
 use rules::{Finding, RuleFile};
@@ -45,7 +47,7 @@ pub fn keep_caused(
         let path = finding.path.as_str();
         let text = match finding.line().filter(|_| {
             !is_change(finding, &change_rules)
-                && head_pairs.contains(&(finding.rule.clone(), renamed.get(path).map_or(path, String::as_str).to_owned()))
+                && head_pairs.contains(&(finding.rule.clone(), as_head_path(&renamed, path).to_owned()))
         }) {
             None => Vec::new(),
             Some(line) => {

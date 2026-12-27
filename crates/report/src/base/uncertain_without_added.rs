@@ -1,7 +1,7 @@
-use super::path_from_top;
+use super::{is_change, path_from_top};
 use crate::Uncertain;
 use ports::{ChangeKind, ChangedPath};
-use rules::{Engine, Finding};
+use rules::Finding;
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
 use std::path::{Path, PathBuf};
@@ -28,7 +28,7 @@ pub(crate) fn uncertain_without_added<'a>(
     }
     let mut entries = BTreeMap::new();
     for finding in findings {
-        if finding.engine == Engine::Git || left_out.contains(&finding.rule.as_str()) {
+        if is_change(finding, left_out) {
             continue;
         }
         let path = finding.path.as_str();

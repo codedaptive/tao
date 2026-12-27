@@ -1,4 +1,4 @@
-use super::is_change;
+use super::{as_head_path, is_change};
 use rules::Finding;
 use std::collections::BTreeMap;
 use std::ops::Range;
@@ -16,7 +16,7 @@ pub(crate) fn pick_caused(
 ) -> Vec<Finding> {
     let mut at_base: BTreeMap<Key, usize> = BTreeMap::new();
     for (finding, text) in base.iter().filter(|(finding, _)| !is_change(finding, change_rules)) {
-        let path = renamed.get(finding.path.as_str()).map_or(finding.path.as_str(), String::as_str);
+        let path = as_head_path(renamed, finding.path.as_str());
         *at_base.entry(key(finding, path, text)).or_default() += 1;
     }
     let mut keep: Vec<bool> = head.iter().map(|(finding, _)| is_change(finding, change_rules)).collect();

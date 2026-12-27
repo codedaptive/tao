@@ -65,6 +65,9 @@ Each public function, one line per condition, with the test that checks it.
 - a failed changes question with a base is ReportError::Vcs with the RepoError: base/added_since_tests.rs::added_since, row "changes fails alone"
 - a failed added_lines question is ReportError::Vcs with the RepoError: same test, row "added_lines fails"
 
+## as_head_path(renamed, path)
+- a path renamed since the base is its head path; a path not in renamed is kept as is: base/as_head_path_tests.rs::as_head_path_follows_a_rename_and_keeps_other_paths
+
 ## top_and_folder(rules, dir, repo, files)
 - a failed Repo::top is ReportError::Vcs with that RepoError: base/top_and_folder_tests.rs::top_and_folder_errors
 - the rule file's folder refused by Files::resolve_dir is ReportError::Folder whose why is the FileError's text: same test
