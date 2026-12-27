@@ -5,6 +5,9 @@ use std::path::Path;
 impl FakeFiles {
     pub(super) fn forget_entry(&self, path: &Path) {
         self.fifos.borrow_mut().retain(|key| !key.starts_with(path));
+        self.reparse_points
+            .borrow_mut()
+            .retain(|key| !key.starts_with(path));
         let mut identities = self.identities.borrow_mut();
         let mut modes = self.modes.borrow_mut();
         let mut survivors = BTreeMap::new();

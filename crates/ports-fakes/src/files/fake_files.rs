@@ -8,6 +8,7 @@ pub struct FakeFiles {
     pub(super) tree: RefCell<BTreeMap<PathBuf, ScenarioEntry>>,
     pub(super) nodes: RefCell<BTreeMap<PathBuf, PathBuf>>,
     pub(super) unreadable: BTreeSet<PathBuf>,
+    pub(super) reparse_points: RefCell<BTreeSet<PathBuf>>,
     pub(super) fifos: RefCell<BTreeSet<PathBuf>>,
     pub(super) temp: PathBuf,
     pub(super) counter: Cell<u64>,

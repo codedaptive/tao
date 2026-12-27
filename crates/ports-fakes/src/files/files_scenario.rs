@@ -6,4 +6,6 @@ pub struct FilesScenario {
     pub hard_links: Vec<(String, String)>,
     pub unreadable_folders: Vec<String>,
     pub fifos: Vec<String>,
+    pub reparse_points: Vec<String>,
+    pub junctions: Vec<String>,
 }

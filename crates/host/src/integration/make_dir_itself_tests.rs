@@ -16,7 +16,7 @@ impl Drop for Fixture {
 
 #[test]
 fn make_dir_itself_looks_again_only_to_name_a_refusal() {
-    let info = |kind| FileInfo { kind, len: 0, identity: None, mode: None };
+    let info = |kind| FileInfo { kind, len: 0, identity: None, mode: None, reparse_point: false };
     for (name, suffix, answer, expected, looked) in [
         ("marked-file-real", "notes.txt/", None, Err(FileError::NotAFolder), Some("notes.txt")),
         ("marked-file-folder", "notes.txt/", Some(info(FileKind::Folder)), Err(FileError::Exists), Some("notes.txt")),

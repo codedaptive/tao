@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 #[test]
 fn fake_files_contract() {
-    files_contract(|scenario| {
+    files_contract(true, |scenario| {
         #[cfg(windows)]
         let root = PathBuf::from(r"C:\fake\root");
         #[cfg(not(windows))]
@@ -26,6 +26,9 @@ fn fake_files_contract() {
         }
         for name in &scenario.fifos {
             files = files.with_fifo(root.join(name));
+        }
+        for name in &scenario.reparse_points {
+            files = files.with_reparse_point(root.join(name));
         }
         (files, root)
     });

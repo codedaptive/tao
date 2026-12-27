@@ -22,7 +22,7 @@ fn open_no_follow_looks_again_only_to_name_a_marked_refusal() {
     fs::write(root.join("notes.txt"), b"hello\n").unwrap();
     fs::create_dir(root.join("sub")).unwrap();
     Disk.make_link(&root.join("sub"), &root.join("sub-link")).unwrap();
-    let info = |kind| FileInfo { kind, len: 0, identity: None, mode: None };
+    let info = |kind| FileInfo { kind, len: 0, identity: None, mode: None, reparse_point: false };
     for (name, suffix, answer, expected, looks) in [
         ("marked-link-real", "sub-link/", None, Err(FileError::Link), 1),
         ("marked-link-not-folder", "sub-link/", Some(Err(FileError::NotAFolder)), Err(FileError::NotAFolder), 1),

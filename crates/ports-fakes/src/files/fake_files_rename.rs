@@ -30,6 +30,10 @@ impl FakeFiles {
                 key.clone_from(&to);
             }
         }
+        let mut reparse_points = self.reparse_points.borrow_mut();
+        if reparse_points.remove(&from) {
+            reparse_points.insert(to.clone());
+        }
         let mut modes = self.modes.borrow_mut();
         if let Some(mode) = modes.remove(&from) {
             modes.insert(to.clone(), mode);

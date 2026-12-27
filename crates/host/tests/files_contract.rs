@@ -50,7 +50,7 @@ fn disk_obeys_contract() {
     let fixture = &mut Fixture::new("host-files");
     #[cfg(unix)]
     let mut made_root = None;
-    files_contract(|scenario| {
+    files_contract(cfg!(windows), |scenario| {
         let root = fixture.root.canonicalize().unwrap();
         #[cfg(unix)]
         { made_root = Some(root.clone()); }
@@ -59,6 +59,9 @@ fn disk_obeys_contract() {
             match entry {
                 ScenarioEntry::File(bytes) => fs::write(path, bytes).unwrap(),
                 ScenarioEntry::Folder => fs::create_dir(path).unwrap(),
+                ScenarioEntry::Link(target) if scenario.junctions.contains(name) => {
+                    Disk.make_link(&root.join(target), &path).unwrap();
+                }
                 ScenarioEntry::Link(target) => link(&root.join(target), &path),
             }
         }

@@ -12,5 +12,12 @@ pub(crate) fn file_info_of(meta: &Metadata) -> FileInfo {
     };
     #[cfg(not(unix))]
     let (identity, mode) = (None, None);
-    FileInfo { kind, len, identity, mode }
+    #[cfg(windows)]
+    let reparse_point = {
+        use std::os::windows::fs::MetadataExt;
+        crate::is_reparse_point(meta.file_attributes())
+    };
+    #[cfg(not(windows))]
+    let reparse_point = false;
+    FileInfo { kind, len, identity, mode, reparse_point }
 }

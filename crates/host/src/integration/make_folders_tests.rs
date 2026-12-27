@@ -38,7 +38,7 @@ fn make_folders_looks_at_ancestors_only_to_name_not_found() {
                 "root-file" => return Err(FileError::NotFound),
                 _ => FileKind::Folder,
             };
-            Ok(FileInfo { kind, len: 0, identity: None, mode: None })
+            Ok(FileInfo { kind, len: 0, identity: None, mode: None, reparse_point: false })
         });
         assert_eq!(result, expected, "{name}");
         let calls = calls.into_inner();

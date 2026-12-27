@@ -9,6 +9,7 @@ impl FakeFiles {
             tree: Default::default(),
             nodes: Default::default(),
             unreadable: Default::default(),
+            reparse_points: Default::default(),
             fifos: Default::default(),
             temp: temp.clone(),
             counter: Default::default(),

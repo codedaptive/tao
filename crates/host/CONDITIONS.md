@@ -221,6 +221,7 @@ Disk makes one OS call on the path without its marker, with one exception: when 
 - On unix the new symbolic link to a folder has kind `Link` and its target has kind `Folder`. (test: `files_contract::disk_obeys_contract`)
 - On Windows the hard link to a file reads as `File` with length 4 and contents `keep`. (test: `links_windows::a_hard_link_reads_as_its_four_byte_file`)
 - On Windows a junction reports `Link` through `read_link_info` and `Folder` through `read_info`; listing it shows `inner.txt`. (test: `files_contract::disk_obeys_contract`)
+- On Windows a junction made by `Disk::make_link` to a plain folder reports `reparse_point` as true through `read_link_info` and false through `read_info`. (test: `files_contract::disk_obeys_contract`, `junction` entry)
 
 ## Disk::copy_file
 
@@ -270,6 +271,7 @@ Disk makes one OS call on the path without its marker, with one exception: when 
 
 ## file_info_of
 
+- On Windows `reparse_point` comes from `file_attributes()` through `is_reparse_point`; off Windows it is false. (test: `files_contract::disk_obeys_contract`)
 - Carries `Disk::read_info` and `Disk::read_link_info`: file lengths count bytes; folders and links have length zero. (test: `files_contract::disk_obeys_contract`)
 - On unix identity comes from `(dev, ino)`. `files_contract_identity` checks that hard links share it, a link differs from its target and rename and append preserve it. (test: `files_contract::disk_obeys_contract`)
 - On unix `read_info` follows the target’s mode and `read_link_info` reports the link’s own mode. (test: `files_contract::disk_obeys_contract`)

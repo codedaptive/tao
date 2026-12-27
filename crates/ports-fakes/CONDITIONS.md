@@ -88,11 +88,22 @@ Each contract suite is a public generic fn run on each implementation; here it r
 - `sleep(2 s)` advances `now` to exactly 2 s. (test: `clock::clock_contract_tests::fake_clock_sleep_advances_elapsed_and_wall_time`)
 - `wall_secs` advances to `1_700_000_002`. (test: `clock::clock_contract_tests::fake_clock_sleep_advances_elapsed_and_wall_time`)
 
+## FakeFiles::with_reparse_point
+
+- Marks a path as a reparse point on every platform. Unmarked paths default to false. (test: `files::fake_files_with_reparse_point_tests::reparse_point_follows_the_selected_entry`)
+- `read_link_info` returns the entry’s own mark and `read_info` returns the target’s mark. (test: `files::fake_files_with_reparse_point_tests::reparse_point_follows_the_selected_entry`)
+- The mark stays with the entry through a rename and is cleared when the entry is removed or replaced. (test: `files::fake_files_with_reparse_point_tests::reparse_point_rename_keeps_mark_on_entry`, `files::fake_files_with_reparse_point_tests::reparse_point_rename_over_marked_link_clears_mark`, `files::fake_files_with_reparse_point_tests::reparse_point_remove_then_make_clears_mark`)
+- A mark set before its entry exists is dropped when a builder, `write_new_file`, `make_dir` or `append` creates the entry; `make_temp_dir` and `make_temp_file` names are generated, so no mark is set on them before they exist. Mark an entry after making it. (test: `files::fake_files_with_reparse_point_tests::reparse_point_mark_before_entry_is_dropped_on_creation`)
+
 ## files_contract
 
 Every maker the files suite is given hands back an absolute folder; the suite asserts `resolve_dir` against it as given. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
 
 - The same scenario checks `FakeFiles` and `Disk`, including rename and append on both and identity and modes on unix. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
+- `files_contract` takes `reparse_real`: true for the fake on every platform and for `Disk` only on Windows. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
+- `FilesScenario.junctions` names the `Link` entries the maker creates through its own folder link. `Disk::make_link` makes a junction on Windows and a symbolic link on Unix. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
+- `read_link_info` reports `reparse_point` equal to `reparse_real` for `link`, `dangling`, `sub-link` and `junction`, and false for `notes.txt`, `sub` and `sub-link/inner.txt`. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
+- `read_info` reports `reparse_point` as false for `notes.txt`, `sub`, `link`, `sub-link` and `junction`, and returns `NotFound` for `dangling`. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract`)
 - The suite asserts that `root` is absolute. (test: `files::files_contract_tests::fake_files_contract`)
 - `read_text`: `notes.txt` returns `hello\n`. (test: `files::files_contract_tests::fake_files_contract`)
 - `read_text`: Its link returns the same text. (test: `files::files_contract_tests::fake_files_contract`)

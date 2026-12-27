@@ -41,6 +41,7 @@ mod fake_files_with_file;
 mod fake_files_with_folder;
 mod fake_files_with_hard_link;
 mod fake_files_with_link;
+mod fake_files_with_reparse_point;
 mod fake_files_with_short_write;
 mod fake_files_with_unreadable_folder;
 mod fake_files_write_new;
@@ -75,6 +76,8 @@ mod fake_files_resolve_tests;
 mod fake_files_with_change_after_tests;
 #[cfg(test)]
 mod fake_files_with_failing_call_tests;
+#[cfg(test)]
+mod fake_files_with_reparse_point_tests;
 #[cfg(test)]
 mod fake_files_with_short_write_tests;
 #[cfg(test)]

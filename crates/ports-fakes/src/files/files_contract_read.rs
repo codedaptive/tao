@@ -1,7 +1,23 @@
 use ports::{FileError::*, FileKind, Files};
 use std::path::Path;
 
-pub(super) fn files_contract_read(files: &impl Files, root: &Path) {
+pub(super) fn files_contract_read(files: &impl Files, root: &Path, reparse_real: bool) {
+    for (name, link_expected, target_expected) in [
+        ("link", Ok(reparse_real), Some(Ok(false))),
+        ("dangling", Ok(reparse_real), Some(Err(NotFound))),
+        ("sub-link", Ok(reparse_real), Some(Ok(false))),
+        ("junction", Ok(reparse_real), Some(Ok(false))),
+        ("notes.txt", Ok(false), Some(Ok(false))),
+        ("sub", Ok(false), Some(Ok(false))),
+        ("sub-link/inner.txt", Ok(false), None),
+        ("missing.txt", Err(NotFound), None),
+    ] {
+        assert_eq!(files.read_link_info(&root.join(name)).map(|info| info.reparse_point), link_expected, "read_link_info reparse {name}");
+        if let Some(expected) = target_expected {
+            assert_eq!(files.read_info(&root.join(name)).map(|info| info.reparse_point), expected, "read_info reparse {name}");
+        }
+    }
+
     for (name, expected) in [
         ("notes.txt", Ok(b"hello\n".to_vec())),
         ("link", Ok(b"hello\n".to_vec())),
@@ -20,6 +36,7 @@ pub(super) fn files_contract_read(files: &impl Files, root: &Path) {
         ("link", Ok(file)),
         ("sub", Ok(folder)),
         ("sub-link", Ok(folder)),
+        ("junction", Ok(folder)),
         ("missing.txt", Err(NotFound)),
     ] {
         assert_eq!(files.read_info(&root.join(name)).map(|info| (info.kind, info.len)), expected, "read_info {name}");
@@ -29,6 +46,7 @@ pub(super) fn files_contract_read(files: &impl Files, root: &Path) {
         ("sub-link/inner.txt", Ok(file)),
         ("link", Ok(link)),
         ("sub-link", Ok(link)),
+        ("junction", Ok(link)),
         ("sub", Ok(folder)),
         ("missing.txt", Err(NotFound)),
     ] {

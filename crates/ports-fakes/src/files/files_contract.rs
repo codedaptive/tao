@@ -3,7 +3,7 @@ use super::files_contract_write::files_contract_write;
 use ports::{DirEntry, FileError::*, FileKind, Files};
 use std::path::{Path, PathBuf};
 
-pub fn files_contract<F: Files>(make: impl FnOnce(&FilesScenario) -> (F, PathBuf)) {
+pub fn files_contract<F: Files>(reparse_real: bool, make: impl FnOnce(&FilesScenario) -> (F, PathBuf)) {
     let (files, root) = make(&FilesScenario {
         entries: vec![
             ("notes.txt".into(), ScenarioEntry::File(b"hello\n".to_vec())),
@@ -13,6 +13,7 @@ pub fn files_contract<F: Files>(make: impl FnOnce(&FilesScenario) -> (F, PathBuf
             ("link".into(), ScenarioEntry::Link("notes.txt".into())),
             ("dangling".into(), ScenarioEntry::Link("gone".into())),
             ("sub-link".into(), ScenarioEntry::Link("sub".into())),
+            ("junction".into(), ScenarioEntry::Link("sub".into())),
             ("hard".into(), ScenarioEntry::Folder),
             ("hard/one.txt".into(), ScenarioEntry::File(b"one\n".to_vec())),
             ("hard/locked".into(), ScenarioEntry::Folder),
@@ -22,6 +23,8 @@ pub fn files_contract<F: Files>(make: impl FnOnce(&FilesScenario) -> (F, PathBuf
         hard_links: vec![("hard/two.txt".into(), "hard/one.txt".into())],
         unreadable_folders: vec!["hard/locked".into()],
         fifos: vec!["hard/pipe".into()],
+        reparse_points: vec!["link".into(), "dangling".into(), "sub-link".into(), "junction".into()],
+        junctions: vec!["junction".into()],
     });
     assert!(
         root.is_absolute(),
@@ -74,6 +77,7 @@ pub fn files_contract<F: Files>(make: impl FnOnce(&FilesScenario) -> (F, PathBuf
             entry("bin.dat", FileKind::File),
             entry("dangling", FileKind::Link),
             entry("hard", FileKind::Folder),
+            entry("junction", FileKind::Link),
             entry("link", FileKind::Link),
             entry("notes.txt", FileKind::File),
             entry("sub", FileKind::Folder),
@@ -108,7 +112,7 @@ pub fn files_contract<F: Files>(make: impl FnOnce(&FilesScenario) -> (F, PathBuf
 
     let dir = created(files.make_temp_dir("contract"), "make_temp_dir for write_new_file");
     files_contract_write(&files, &root, &dir);
-    super::files_contract_read::files_contract_read(&files, &root);
+    super::files_contract_read::files_contract_read(&files, &root, reparse_real);
     #[cfg(unix)]
     super::files_contract_identity::files_contract_identity(&files, &root);
     #[cfg(unix)]

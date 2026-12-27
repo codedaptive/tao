@@ -6,4 +6,5 @@ pub struct FileInfo {
     pub len: u64,
     pub identity: Option<(u64, u64)>,
     pub mode: Option<u32>,
+    pub reparse_point: bool,
 }

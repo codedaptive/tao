@@ -23,6 +23,7 @@ impl FakeFiles {
             len: u64::try_from(len).unwrap_or(u64::MAX),
             identity: Some((0, self.identity_of(&path))),
             mode: Some(self.modes.borrow().get(key).copied().unwrap_or(0o644)),
+            reparse_point: self.reparse_points.borrow().contains(&path),
         })
     }
 }

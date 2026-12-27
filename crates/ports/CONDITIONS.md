@@ -406,7 +406,10 @@ Like `read_no_follow`, this walks the path part by part from the supplied root w
 
 - FileInfo.identity is Some((dev, ino)) where the platform gives one, else None. (test: `files::files_contract_tests::fake_files_contract`, `files_contract::disk_obeys_contract` on unix, `files_contract::disk_ignores_mode` off unix)
 - `len` is the byte length of a `File` and 0 for a `Folder` or a `Link`. (test: `files::files_contract_tests::fake_files_contract`)
-- `FileInfo { kind: FileKind, len: u64, identity: Option<(u64, u64)>, mode: Option<u32> }` reports `File` and a byte length of 6 for `notes.txt`. (test: `files::files_contract_tests::fake_files_contract`)
+- `FileInfo { kind: FileKind, len: u64, identity: Option<(u64, u64)>, mode: Option<u32>, reparse_point: bool }` reports `File` and a byte length of 6 for `notes.txt`. (test: `files::files_contract_tests::fake_files_contract`)
+- On Windows `Disk` reports `reparse_point` as true when `FILE_ATTRIBUTE_REPARSE_POINT` is set, whatever the tag. `read_info` reports the target’s flag and `read_link_info` the entry’s own. (test: `files_contract::disk_obeys_contract` on Windows)
+- Off Windows `Disk` reports `reparse_point` as false through both reads. (test: `files_contract::disk_obeys_contract`)
+- On every platform the fake keeps the given `reparse_point` value for each entry and defaults to false. (test: `files::files_contract_tests::fake_files_contract`)
 - On disk, `mode` is `Some(st_mode & 0o777)` on unix and `None` elsewhere. (test: `files_contract::disk_obeys_contract`; `files_contract::disk_ignores_mode`)
 - The fake reports `Some` for `mode` on every platform. (test: `files::fake_files_write_new_tests::write_new_file_modes`)
 

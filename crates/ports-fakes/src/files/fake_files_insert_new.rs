@@ -10,6 +10,7 @@ impl FakeFiles {
             return Err(FileError::Exists);
         };
         self.nodes.borrow_mut().remove(slot.key());
+        self.reparse_points.borrow_mut().remove(slot.key());
         slot.insert(entry);
         Ok(())
     }
