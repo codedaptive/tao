@@ -11,26 +11,22 @@ Pass the version without the leading `v` of the tag. No dependencies beyond the 
 """
 from __future__ import annotations
 
-import re
 import sys
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def workspace_version(text: str) -> str | None:
-    """The `version` value inside the [workspace.package] table, or None when it has none."""
-    in_table = False
-    for line in text.splitlines():
-        header = re.match(r"\s*\[([^\]]+)\]\s*(#.*)?$", line)
-        if header:
-            in_table = header.group(1).strip() == "workspace.package"
-            continue
-        if in_table:
-            match = re.match(r'\s*version\s*=\s*"([^"]+)"\s*(#.*)?$', line)
-            if match:
-                return match.group(1)
-    return None
+    try:
+        document = tomllib.loads(text)
+    except tomllib.TOMLDecodeError:
+        return None
+    workspace = document.get("workspace")
+    package = workspace.get("package") if isinstance(workspace, dict) else None
+    version = package.get("version") if isinstance(package, dict) else None
+    return version if isinstance(version, str) and version else None
 
 
 def main(argv: list[str]) -> int:

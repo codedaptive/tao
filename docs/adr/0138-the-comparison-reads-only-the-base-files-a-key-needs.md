@@ -8,6 +8,10 @@
   - SPEC-report, the comparison (`keep_caused`): it asks for the bytes of each base file a key needs, a new
     sub-bullet says which files those are, and when a read stops the comparison.
   - SPEC-report, `ReportError`: `Vcs` names the bytes of a base file the comparison reads.
+  - SPEC-report, A finding's key: "a file that cannot be read has empty text" is split in two. A file with no bytes
+    to give has empty text (at the head, any file `Files::read_no_follow` does not read; at the base, a link, a
+    gitlink, a folder, a path under a link, or no file). A base read that fails is `ReportError::Vcs` (Orc-Tao
+    #17806, from report's preflight #17802).
 
 ## What changes
 - **Before,** the comparison read every base file that held a base finding with a line, one Repo read per file. Each

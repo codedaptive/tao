@@ -183,8 +183,14 @@ before the exceptions (WO-report-2), so a finding it drops is neither kept nor s
     with each run of the digits 0-9 read as one `#`;
   - with no line: its rule, its path, and its `what` exactly as written.
   - The head's line text is read from the working tree, and the base's from the base commit's file. A line past the
-    file's end, or a file that cannot be read, has empty text. The text is compared as bytes, a line ending `\r\n`
-    read without its `\r`.
+    file's end has empty text. The text is compared as bytes, a line ending `\r\n` read without its `\r`.
+  - A file with no bytes to give has empty text:
+    - at the head, any file `Files::read_no_follow` does not read: a link, a file under a linked folder, a folder, a
+      missing file, or a read that fails;
+    - at the base, any path `Repo::read_no_follow_at_revision` answers with no bytes: a link, a nested repository
+      (a gitlink), a folder, a path under a link, or no file there.
+  - A base read that fails is not empty text: it is `ReportError::Vcs`, and the comparison gives no findings (ADR
+    0138; only the base files a key needs are read).
   - **Neither side follows a link** (ADR 0064, ADR 0080), so a link is a file that cannot be read on both sides and
     its findings' keys meet:
     - the head is read through `Files::read_no_follow` under the repository top, which follows no link at any part

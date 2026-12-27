@@ -180,6 +180,13 @@ their contract suites alone, and each gets its section here when a change touche
   link, and the entry's bytes. The fake records each entry's kind with its bytes, and its contract rows cover a
   file, an executable file, a link, a path under a link, a folder and a missing path. `file_bytes_at_revision`
   stays as it is for its other callers.
+
+  Before it reads, repo-git probes that `revision` can be read in `dir`'s working copy (ADR 0139). For one
+  `GitRepo`, after the probe succeeds once for a working-copy top and full revision id, later calls with that top
+  and id do not run it again; a short id, or a probe that failed, probes again on every call. `init` through the
+  same `GitRepo` forgets every working-copy top it kept. The memo lives as long as its `GitRepo`, so the program
+  makes one `GitRepo` per command and lends it to every port set that command builds; it never keeps one for the
+  life of the process.
 - **`Clock` for `&C`** (ADR 0082): a reference to any `Clock` `C`, sized or not (so `&dyn Clock` too), is a `Clock`.
   Its `now`, `sleep` and `wall_secs` give exactly what `C`'s give, and it adds no state of its own. It is the
   forwarding impl the `interface` row allows, so no crate keeps a wrapper type of its own to lend a clock.
