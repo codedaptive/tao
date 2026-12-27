@@ -21,12 +21,13 @@ pub(crate) fn nested_off_why(
     let mut uncertain = Vec::new();
     for dir in dirs {
         let config = dir.join(".swiftlint.yml");
+        let shown = RelPath::from_path(&config);
         let text = match read(&folder.join(&config)) {
             Ok(text) => text,
             Err(err) if config_missing(&err) => continue,
-            Err(err) => return Err(unreadable_why(&config, &err)),
+            Err(err) => return Err(unreadable_why(Path::new(shown.as_str()), &err)),
         };
-        let names = other_disabled(&config, check, &text)?;
+        let names = other_disabled(shown.as_str(), check, &text)?;
         if names.is_empty() {
             continue;
         }
@@ -36,13 +37,12 @@ pub(crate) fn nested_off_why(
             names.join(", "),
             RelPath::from_path(dir).as_str()
         );
-        uncertain.push((RelPath::from_path(&config), why));
+        uncertain.push((shown, why));
     }
     Ok(uncertain)
 }
 
-fn other_disabled(config: &Path, check: &str, text: &str) -> Result<Vec<String>, String> {
-    let config = config.display();
+fn other_disabled(config: &str, check: &str, text: &str) -> Result<Vec<String>, String> {
     let entries = yaml_entries(text).map_err(|why| {
         let why = why.replacen(": ", ": cctao cannot read it: ", 1);
         format!("{config}: {why}; exceptions go in the rule file")
