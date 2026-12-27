@@ -119,6 +119,25 @@ fn relative_home_rejects_stats_and_state() {
 }
 
 #[test]
+fn relative_home_rejects_import() {
+    let rows: &[(&str, &[&str])] = &[
+        ("import", &["import", "ruff"]),
+        ("restore", &["import", "ruff", "--restore"]),
+    ];
+    for (case, args) in rows {
+        let clock = FakeClock::new(0);
+        let process = ProcessValues { home: Home::NotAbsolute("rel/home".into()), ..process(&clock) };
+        let args: Vec<String> = args.iter().map(|arg| (*arg).to_string()).collect();
+        let (mut out, mut err) = (Vec::new(), Vec::new());
+        let code = run(&args, Path::new("/nowhere"), process, &mut out, &mut err);
+        let err = String::from_utf8(err).unwrap();
+        assert_eq!(code, 2, "{case}");
+        assert!(out.is_empty(), "{case}");
+        assert_eq!(err, format!("cctao: {} is not absolute (rel/home)\nnext: Set {} to an absolute folder, then run the command again.\n", engines::HOME_VAR, engines::HOME_VAR), "{case}");
+    }
+}
+
+#[test]
 fn a_usage_error_goes_to_stderr_with_exit_2() {
     let (code, out, err) = run_with(&["frobnicate"]);
     assert_eq!(code, 2);

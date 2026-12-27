@@ -522,6 +522,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - `baseline` returns only usage line 4 after the heading, newline terminated: `src/args/command_help_tests.rs::each_command_gets_its_usage_lines` (`baseline`)
 - `install` returns usage line 5, an empty line, then `The state folder serves one user, running one install or uninstall at a time.`, newline terminated: `src/args/command_help_tests.rs::each_command_gets_its_usage_lines` (`install`)
 - `uninstall` returns usage line 6, an empty line, then the same state-folder sentence, newline terminated: `src/args/command_help_tests.rs::each_command_gets_its_usage_lines` (`uninstall`)
+- The state-folder sentence is a whole line of USAGE, so the general help and the install and uninstall help say the same: `src/args/usage_tests.rs::the_state_folder_note_is_a_whole_line`
 - `state` returns only usage lines 7 and 8 after the heading, newline terminated: `src/args/command_help_tests.rs::each_command_gets_its_usage_lines` (`state`)
 - `stats` returns only usage line 9 after the heading, newline terminated: `src/args/command_help_tests.rs::each_command_gets_its_usage_lines` (`stats`)
 - `import` returns only usage line 10 after the heading, newline terminated: `src/args/command_help_tests.rs::each_command_gets_its_usage_lines` (`import`)
@@ -986,6 +987,13 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Empty bytes carry fnv1a64 prefix: `src/app/import_hash_tests.rs::import_hash_rows`
 - Lowercase 16-digit single byte vector: `src/app/import_hash_tests.rs::import_hash_rows` (`a`)
 - Multiple-byte vector: `src/app/import_hash_tests.rs::import_hash_rows` (`foobar`)
+
+## import_home
+- Import with a home that is not absolute is the usage error `<VAR> is not absolute (<value>)`: `src/app/import_home_tests.rs::import_home_refuses_a_relative_home_except_for_a_dry_run` (`import relative`)
+- Restore with a home that is not absolute is the same usage error: `src/app/import_home_tests.rs::import_home_refuses_a_relative_home_except_for_a_dry_run` (`restore relative`)
+- A dry run with a home that is not absolute gets no home, as with an unset one: `src/app/import_home_tests.rs::import_home_refuses_a_relative_home_except_for_a_dry_run` (`dry run relative`)
+- An absolute home is passed on for import and dry run: `src/app/import_home_tests.rs::import_home_refuses_a_relative_home_except_for_a_dry_run` (`import absolute`, `dry run absolute`)
+- An unset home gives no home: `src/app/import_home_tests.rs::import_home_refuses_a_relative_home_except_for_a_dry_run` (`restore unset`)
 
 ## import_preview_text
 - No additions or optional operations leave header and dry-run marker: `src/output/import_preview_text_tests.rs::import_preview_text_lists_the_writes_the_rename_or_cut_and_what_is_not_carried` (`no edits`)
@@ -2276,6 +2284,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - State dispatch uses the passed home: `src/app/integration/state_dispatch_tests.rs::state_dispatch_writes_config_under_the_passed_home`
 - Stats dispatch uses the passed home and clock: `src/app/integration/stats_tests.rs::stats_dispatch_reads_the_passed_home_and_clock`
 - Stats and state with a home that is not absolute exit 2 with the usage error `<VAR> is not absolute (<value>)` and print nothing on stdout: `src/app/run_tests.rs::relative_home_rejects_stats_and_state`
+- Import ruff and import ruff --restore with a home that is not absolute exit 2 with the usage error and print nothing on stdout, before any read or write: `src/app/run_tests.rs::relative_home_rejects_import`
 
 ## run_baseline_test
 - all hold: `src/app/run_baseline_test_tests.rs::run_baseline_test_rows` (`all hold`)

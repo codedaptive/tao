@@ -57,6 +57,7 @@ mod git_toplevel;
 mod import_done_text;
 mod import_failure;
 mod import_hash;
+mod import_home;
 mod import_plan;
 mod import_record_of;
 mod import_ruff;
@@ -180,6 +181,8 @@ mod cut_pyproject_facts_tests;
 mod import_done_text_tests;
 #[cfg(test)]
 mod import_hash_tests;
+#[cfg(test)]
+mod import_home_tests;
 #[cfg(test)]
 mod import_record_of_tests;
 #[cfg(test)]

@@ -1,6 +1,6 @@
 use super::USAGE;
 
-const STATE_FOLDER: &str = "The state folder serves one user, running one install or uninstall at a time.";
+pub(super) const STATE_FOLDER: &str = "The state folder serves one user, running one install or uninstall at a time.";
 const NOTES: &[(&str, &str)] = &[("install", STATE_FOLDER), ("uninstall", STATE_FOLDER)];
 
 pub fn command_help(word: &str) -> String {

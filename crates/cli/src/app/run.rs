@@ -1,10 +1,11 @@
 use super::absolute_home::absolute_home;
 use super::check_home::check_home;
 use super::escaped_writer::EscapedWriter;
+use super::import_home::import_home;
+use super::import_world::ImportWorld;
 use super::pick_escaped::pick_escaped;
 use super::report_to::report_to;
 use super::run_baseline_test::run_baseline_test;
-use super::import_world::ImportWorld;
 use super::run_check::run_check;
 use super::run_import::run_import;
 use super::run_install::run_install;
@@ -15,7 +16,7 @@ use super::run_uninstall::run_uninstall;
 use super::write_usage_error::write_usage_error;
 use super::{ports_of, BaselineWorld, CheckWorld, ProcessValues, RulesWorld, StatsWorld};
 use crate::args::command_help;
-use crate::{parse_args, version_text, Command, Home, InstallHost, UsageError, USAGE};
+use crate::{parse_args, version_text, Command, InstallHost, UsageError, USAGE};
 use std::io::Write;
 use std::path::Path;
 
@@ -77,13 +78,10 @@ pub fn run(
             Ok(home) => run_stats(&stats_args, &StatsWorld::real(home, process.clock), out, err),
             Err(e) => usage_exit(err, &e),
         },
-        Command::Import(import_args) => {
-            let home = match process.home {
-                Home::Unset => None,
-                Home::NotAbsolute(path) | Home::Absolute(path) => Some(path),
-            };
-            run_import(&import_args, cwd, &ImportWorld::real(ports, home, process.clock), out, err)
-        }
+        Command::Import(import_args) => match import_home(import_args.mode, process.home) {
+            Ok(home) => run_import(&import_args, cwd, &ImportWorld::real(ports, home, process.clock), out, err),
+            Err(e) => usage_exit(err, &e),
+        },
     }
 }
 

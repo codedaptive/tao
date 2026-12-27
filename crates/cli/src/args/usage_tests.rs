@@ -2,6 +2,7 @@
 //! ZUT for usage.rs: command, rule-file, no-short-name, no-link, state and exit-code help as whole lines; the
 //! loosened exits and the savings paragraph by their tokens; no codeteam name, no ask and no puffery.
 
+use super::command_help::STATE_FOLDER;
 use super::USAGE;
 
 fn has_line(line: &str) -> bool {
@@ -63,6 +64,11 @@ fn has_the_install_line() {
 #[test]
 fn has_the_uninstall_line() {
     assert!(has_line("cctao uninstall"));
+}
+
+#[test]
+fn the_state_folder_note_is_a_whole_line() {
+    assert!(has_line(STATE_FOLDER));
 }
 
 #[test]
