@@ -1,6 +1,6 @@
 // codechi:test zit
 use crate::{availability_in, run_rules_versioned_at, Availability};
-use rules::{Engine, RuleFile, RuleOutcome};
+use rules::{Engine, RuleFile, RuleOutcome, RuleSetting};
 use std::fs;
 use std::path::PathBuf;
 
@@ -112,7 +112,7 @@ fn resolve(
     let host = crate::host::Host {
         ports: crate::disk_ports::disk_ports(),
         run, on_path: &|_| panic!("unexpected lookup"), raw_chars: &Default::default(),
-        skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[],
+        skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[], settings: &[],
     };
     resolve_ast_grep(&AST_GREP, &file.rules[0], &repo.0, &host, PYTHON_MODULE_FUNCTIONS, "ccting.json")
 }
@@ -161,14 +161,23 @@ fn a_resolve_config_through_a_linked_folder_is_refused() {
     let host = crate::host::Host {
         ports: crate::disk_ports::disk_ports(),
         run: &|_| panic!("no scan expected"), on_path: &|_| panic!("unexpected lookup"),
-        raw_chars: &Default::default(), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[],
+        raw_chars: &Default::default(), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[], settings: &[],
     };
     assert_eq!(
         resolve_ast_grep(&AST_GREP, &file.rules[0], &repo.0, &host, PYTHON_MODULE_FUNCTIONS, "sub/ccting.json"),
         Err(Stop::Failed {
             code: None,
-            stderr: "cannot read resolve config sub/ccting.json: ast-grep rule sub/ccting.json meets a link: cctao opens a rule YAML without following links".into(),
+            stderr: "cannot read resolve config sub/ccting.json: ast-grep rule sub/ccting.json meets a link: cctao opens a rule YAML without following links (override: ast_grep_rule_through_links)".into(),
         })
+    );
+    fs::write(repo.0.join("real/ccting.json"), r#"{"resolve":[{"language":"rust"}]}"#).unwrap();
+    let through = crate::host::Host { settings: &[RuleSetting::AstGrepRuleThroughLinks], ..host };
+    assert_eq!(
+        resolve_ast_grep(&AST_GREP, &file.rules[0], &repo.0, &through, PYTHON_MODULE_FUNCTIONS, "sub/ccting.json"),
+        Ok(vec![crate::Hit {
+            path: rules::RelPath::new("sub/ccting.json"), line: None, col: None,
+            what: "resolve entry 1: language rust is not python; Ting skips it".into(),
+        }])
     );
 }
 

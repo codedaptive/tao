@@ -35,7 +35,11 @@ fix = "newline"
         commands.borrow_mut().push(cmd.clone());
         Ok(Output { code: Some(1), stdout: OUTPUT.as_bytes().to_vec(), stderr: Vec::new() })
     };
-    let host = Host { ports: crate::disk_ports::disk_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
+    let host = Host {
+        ports: crate::disk_ports::disk_ports(),
+        run: &run, on_path: &|_| true, raw_chars: &Cell::new(None),
+        skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[], settings: &[],
+    };
     let hits = |rule: &Rule, folder: Result<&Path, &Stop>, host: &Host| {
         crate::markdownlint_cli2::run_markdownlint_with(
             &|_| Ok(vec![PathBuf::from("a.md")]),
@@ -90,7 +94,11 @@ fix = "remove"
         commands.borrow_mut().push(cmd.clone());
         Ok(Output { code: Some(1), stdout: SCOPED_OUTPUT.as_bytes().to_vec(), stderr: Vec::new() })
     };
-    let host = Host { ports: crate::disk_ports::disk_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
+    let host = Host {
+        ports: crate::disk_ports::disk_ports(),
+        run: &run, on_path: &|_| true, raw_chars: &Cell::new(None),
+        skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[], settings: &[],
+    };
     let hits = |rule: &Rule, folder: Result<&Path, &Stop>, host: &Host| {
         crate::markdownlint_cli2::run_markdownlint_with(
             &|_| Ok(vec![PathBuf::from("a.md"), PathBuf::from("docs/b.md")]),

@@ -90,7 +90,10 @@ fn run_row(row: &Row) -> (Result<Vec<Hit>, Stop>, Vec<Vec<String>>, Option<usize
     let ports = if row.name == "suppressions write" { crate::EnginePorts { files: &broken, ..disk } } else { disk };
     let selection = [RelPath::new("other.css")];
     let only = if row.name == "selection misses" { &selection[..] } else { &[] };
-    let host = Host { ports, run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), uncertain: &Default::default(), base: None, only };
+    let host = Host {
+        ports, run: &run, on_path: &on_path, raw_chars: &raw_chars,
+        skipped: &Default::default(), uncertain: &Default::default(), base: None, only, settings: &[],
+    };
     let sources = |at: &Path| {
         assert_eq!(at, folder);
         if row.name == "listing failed" {

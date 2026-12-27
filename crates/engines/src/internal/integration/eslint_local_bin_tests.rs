@@ -96,7 +96,11 @@ fix = "Use the recommended form."
         procio::run(cmd, &host::SystemClock::default())
     };
     let on_path = |n: &str| n != "eslint" && procio::which(n).is_some();
-    let host = Host { ports: crate::disk_ports::disk_ports(), run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
+    let host = Host {
+        ports: crate::disk_ports::disk_ports(),
+        run: &run, on_path: &on_path, raw_chars: &Cell::new(None),
+        skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[], settings: &[],
+    };
     let got = run_rules_versioned_with(&file, root, &[], &host, crate::engine_version::engine_version);
 
     assert_eq!(got.runs.len(), 1, "{:?}", got.runs);

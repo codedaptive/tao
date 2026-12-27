@@ -149,7 +149,7 @@ fn run_rules_rejects_ast_grep_yaml_outside_the_rule_folder() {
         rule: "outside".to_string(),
         engine: Engine::AstGrep,
         code: None,
-        stderr: "ast-grep rule ../outside.yml is outside the rule file's folder".to_string(),
+        stderr: "ast-grep rule ../outside.yml is outside the rule file's folder (override: ast_grep_rule_outside_folder)".to_string(),
         errors: Vec::new(),
     })]);
 }

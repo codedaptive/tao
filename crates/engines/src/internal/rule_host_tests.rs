@@ -12,7 +12,7 @@ fn rule_host_copies_on_path_and_base_and_takes_run_and_raw_chars() {
         let on_path = |name: &str| name == "ruff";
         let check_chars = Cell::new(None);
         let only = [rules::RelPath::new("src")];
-        let host = Host { ports: crate::fake_ports::fake_ports(), run: &check_run, on_path: &on_path, raw_chars: &check_chars, skipped: &Default::default(), uncertain: &Default::default(), base, only: &only };
+        let host = Host { ports: crate::fake_ports::fake_ports(), run: &check_run, on_path: &on_path, raw_chars: &check_chars, skipped: &Default::default(), uncertain: &Default::default(), base, only: &only, settings: &[] };
 
         let seen = RefCell::new(Vec::new());
         let run = |cmd: &Cmd| -> Result<Output, ProcError> {

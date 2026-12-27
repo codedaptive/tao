@@ -23,7 +23,7 @@ fn line_refs_of_searches_kept_files_and_counts_extension_targets() {
             Ok(Output { code: Some(0), stdout: stdout.into(), stderr: vec![] })
         },
         on_path: &|_| unreachable!(), raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(),
-        base: None, only: &[],
+        base: None, only: &[], settings: &[],
     };
     let paths = ["a.rs", "docs/a.md", "docs/b.rs", "other.txt"].map(RelPath::new);
     let keep = |path: &RelPath| path.as_str().starts_with("docs/");

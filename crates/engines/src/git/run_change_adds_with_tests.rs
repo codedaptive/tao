@@ -33,7 +33,7 @@ fn run_change_adds_with_carries_uncertainty() {
         let uncertain = Cell::new(vec![prior.clone()]);
         let only: Vec<_> = only.iter().map(|path| RelPath::new(path)).collect();
         let host = Host { ports: crate::fake_ports::fake_ports(), run: &|_| unreachable!(), on_path: &|_| true,
-            raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &uncertain, base, only: &only };
+            raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &uncertain, base, only: &only, settings: &[] };
         let got = run_change_adds_with(&|_, _, _| Ok((vec![], paths.iter().map(|path| RelPath::new(path)).collect())), &GIT, &rule(params), Path::new(FOLDER), &host);
         if name == "no base" || name == "param error" { assert!(got.is_err(), "{name}"); } else { assert_eq!(got, Ok(vec![]), "{name}"); }
         let mut want = vec![prior];
@@ -81,6 +81,7 @@ fn run_change_adds_with_validates_before_reading_and_filters_paths() {
             uncertain: &Default::default(),
             base,
             only: &[],
+            settings: &[],
         };
         let selected = Cell::new(None);
         let got = run_change_adds_with(&|_, _, keep| {

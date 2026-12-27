@@ -35,7 +35,11 @@ fn batches_run_in_order_sum_counts_and_stop_on_failure() {
             }
             Ok(Output { code: Some(0), stdout: if index == 0 { "one" } else { "twó!" }.as_bytes().to_vec(), stderr: vec![] })
         };
-        let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &chars, skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
+        let host = Host {
+            ports: crate::fake_ports::fake_ports(),
+            run: &run, on_path: &|_| true, raw_chars: &chars,
+            skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[], settings: &[],
+        };
         let rule = Rule::new("r", Engine::Vale, "check");
         let read = |batch: &[OsString], out: &Output| {
             assert_eq!(batch, batches[calls.borrow().len() - 1], "{name}: read paths");

@@ -51,7 +51,10 @@ fn run_row(row: &Row) -> (Result<Vec<Hit>, Stop>, Vec<Vec<OsString>>, Option<usi
     let on_path = |_: &str| -> bool { panic!("run_eslint_with looks nothing up on PATH") };
     let raw_chars = Cell::new(None);
     let only: Vec<RelPath> = row.only.iter().map(|path| RelPath::new(path)).collect();
-    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &only };
+    let host = Host {
+        ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &raw_chars,
+        skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &only, settings: &[],
+    };
     let listed = |at: &Path| {
         assert_eq!(at, folder);
         row.listing
@@ -116,7 +119,10 @@ fn run_eslint_with_settles_hits_listing_and_stops() {
         }]);
         Ok(Output { code: Some(1), stdout: stdout.to_string().into_bytes(), stderr: vec![] })
     };
-    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| false, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &only };
+    let host = Host {
+        ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| false, raw_chars: &Cell::new(None),
+        skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &only, settings: &[],
+    };
     let expected = only.clone().map(|path| Hit { path, line: None, col: None, what: "unexpected var".into() });
     assert_eq!(run_eslint_with(&|_| Ok(None), &ESLINT, &file.rules[0], folder, &host), Ok(expected.to_vec()), "{case}");
 }

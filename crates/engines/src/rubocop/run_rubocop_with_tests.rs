@@ -42,7 +42,7 @@ fn run_rubocop_with_runs_the_check_then_the_probes_and_stops_at_the_first_that_d
             let on_path = |_: &str| -> bool { panic!("run_rubocop_with looks nothing up on PATH") };
             let raw_chars = Cell::new(None);
             let only: Vec<RelPath> = row.only.iter().map(|path| RelPath::new(path)).collect();
-            let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &only };
+            let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &only, settings: &[] };
             let read = |path: &Path| match path.to_str() {
                 _ if path == options => row.dot_rubocop.map(str::to_string),
                 Some(TODO) => Some(TODO_TEXT.to_string()),
@@ -84,7 +84,7 @@ fn run_rubocop_with_runs_the_check_then_the_probes_and_stops_at_the_first_that_d
         };
         Ok(Output { code: Some(code), stdout: stdout.into_bytes(), stderr: vec![] })
     };
-    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| false, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &only };
+    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| false, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &only, settings: &[] };
     assert_eq!(run_rubocop_with(&|_| None, &RUBOCOP, &file.rules[0], folder, &host), Ok(vec![
         crate::Hit { path: only[0].clone(), line: Some(3), col: Some(1), what: "first".into() },
         crate::Hit { path: only[1].clone(), line: Some(3), col: Some(1), what: "second".into() },

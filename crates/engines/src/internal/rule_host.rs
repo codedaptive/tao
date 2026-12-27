@@ -9,5 +9,5 @@ pub(crate) fn rule_host<'a>(
     raw_chars: &'a Cell<Option<usize>>,
     uncertain: &'a Cell<Vec<Uncertain>>,
 ) -> Host<'a> {
-    Host { ports: host.ports, run, on_path: host.on_path, raw_chars, skipped: host.skipped, uncertain, base: host.base, only: host.only }
+    Host { ports: host.ports, run, on_path: host.on_path, raw_chars, skipped: host.skipped, uncertain, base: host.base, only: host.only, settings: host.settings }
 }

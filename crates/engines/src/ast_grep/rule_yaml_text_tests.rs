@@ -15,7 +15,7 @@ fn rule_yaml_text_cases() {
         ("repository file", &repository, Ok("id: repository\n")),
         ("missing file", &missing, Err("cannot read ast-grep rule missing.yml: no such file or folder")),
     ] {
-        let got = rule_yaml_text(rule, Path::new("/w"), &files);
+        let got = rule_yaml_text(rule, Path::new("/w"), &files, &[]);
         assert_eq!(got.as_deref().map_err(String::as_str), expected, "{name}");
     }
 }

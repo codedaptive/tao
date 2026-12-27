@@ -27,7 +27,8 @@ fn clippy_conf_free_failed_looks() {
         };
         let host = Host {
             ports: EnginePorts { files: &files, ..crate::fake_ports::fake_ports() },
-            run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[],
+            run: &run, on_path: &|_| true, raw_chars: &Cell::new(None),
+            skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[], settings: &[],
         };
         let got = super::clippy_conf_free(folder, &host);
         if got || calls.get() != want_runs {

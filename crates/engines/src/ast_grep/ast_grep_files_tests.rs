@@ -45,7 +45,7 @@ fn ast_grep_files_cases() {
         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             let ports = crate::EnginePorts { repo, files: &files, ..crate::fake_ports::fake_ports() };
             let only: Vec<_> = only.iter().map(|path| RelPath::new(path)).collect();
-            assert_eq!(ast_grep_files("language: JavaScript\n", &rule, folder, &only, ports), *expected, "{label}");
+            assert_eq!(ast_grep_files("language: JavaScript\n", &rule, folder, &only, ports, &[]), *expected, "{label}");
         }));
         if result.is_err() { failed.push(*label); }
     }
