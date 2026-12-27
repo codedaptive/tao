@@ -492,7 +492,10 @@ Bob's outside review (2026-12-02): "The local savings/telemetry file: an obvious
     and a house rule, checked with `--base` against a 100-file change.
   - Each run records two measures: the wall time, and Tao's own time. Tao's own time is the wall time minus the union
     of the engine processes' intervals, which PATH wrappers the test writes record. The product is not changed for
-    this.
+    this. git is not wrapped: git that cctao runs for its own work (the base copy, the repository reads) counts as
+    Tao's own time, since that is the time tao 5 cuts (Orc-Tao #18538).
+  - Both binaries are release builds (`cargo build --release`), so the baseline and develop are compared like for
+    like.
   - Each measure is the median of 5 runs after a warm-up, on macOS only, since the measure is not OS-specific (rule
     18). The baseline is the installed `v1.2.0` binary, built from the tag's commit 5d935170.
   - The run records its measures and fails on no threshold until Bob sets the target (milestone tao 5). A measure
