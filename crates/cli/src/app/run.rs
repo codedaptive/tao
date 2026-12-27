@@ -31,7 +31,8 @@ pub fn run(
             return 2;
         }
     };
-    let ports = ports_of(process.vars.clone(), process.clock);
+    let git = repo_git::GitRepo::default();
+    let ports = ports_of(process.vars.clone(), process.clock, &git);
     let report_ports = report::ReportPorts { repo: ports.repo, files: ports.files, clock: process.clock };
     match command {
         Command::Help => report_to(out, err, |out, _| {
