@@ -12,7 +12,8 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
   Option<Oid>` is the only public way to make one; it has `as_str`, `Display`, and derives Debug, Clone, PartialEq,
   Eq, Hash, PartialOrd, Ord.
 - `ReportError` is `Vcs(ports::RepoError)` (the working-copy top, the added lines, the untracked entries, the
-  paths changed since the base or a base file's bytes could not be asked) or `Folder { folder, why }` (the rule
+  paths changed since the base, or the bytes of a base file the comparison reads, could not be asked) or
+  `Folder { folder, why }` (the rule
   file's folder or the repository top cannot be resolved through `Files::resolve_dir`, or the folder lies outside the
   repository). There is no Git variant.
 - **`ReportPorts`** (ADR 0080) is the ports report reaches, built once by the program and passed by reference:
@@ -27,9 +28,16 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
     given the head's findings, the base's findings of the same rules, the rule file, the repository top as
     `Repo::top` gives it, the base commit and the rule file's folder relative to the top, it keeps the head's
     findings the change caused. The rule file tells it the change rules, whose findings it keeps as they come. It asks
-    `ports.repo`, at the top, for `changes` from the base, `added_lines`, and each base file's bytes
-    (`read_no_follow_at_revision`, SPEC-layers, What ports promises); it reads the head's files through
+    `ports.repo`, at the top, for `changes` from the base, `added_lines`, and the bytes of each base file a key
+    needs (`read_no_follow_at_revision`, SPEC-layers, What ports promises); it reads the head's files through
     `ports.files.read_no_follow` under the top. Both reads follow no link (WO-report-3, A finding's key).
+    - **A base file a key needs** (ADR 0138) holds a base finding with a line, of a rule that is not a change rule,
+      whose rule and path (the path as the head names it, A finding's key) are those of a head finding. No other
+      base file is read. A finding with no line needs no text, since its key has none. A change rule's findings are
+      kept as they come. A base finding whose rule and path no head finding has meets no head finding's key
+      whatever its text, so it is given empty text.
+    - A read that gives no bytes is empty text (A finding's key). A read that fails is `ReportError::Vcs`, and the
+      comparison gives no findings. A base file that is not read cannot fail it.
   - The added-lines filter is report's own, not public (ADR 0062; WO-report-3, added lines). A path whose change
     kind is added counts as wholly added, and so does an untracked file. A finding's path is taken from the rule
     file's folder to the repository top. The mode keeps, in report order:
