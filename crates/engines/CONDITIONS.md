@@ -5180,6 +5180,7 @@ Each function or method visible outside its own file, with one line per conditio
 - With parameters only the rule folder's own .swiftlint.yml counts when present — `swiftlint_reads_cases`.
 - Without parameters the rule folder's config and every nested config between each source and the rule folder count, never one above the folder — `swiftlint_reads_cases`.
 - A .swiftlint.yml that is there but cannot be read, the rule folder's own or a nested one, fails the reads list; one that is not a file is left out — `swiftlint_reads_unreadable_cases`.
+- A nested .swiftlint.yml two or more folders below the checked folder that cannot be read names the file in its why with one separator per OS: '/' on macOS, '\' below the folder on Windows — `swiftlint_reads_nested_unreadable_two_deep`.
 
 ## swiftlint_refusal
 

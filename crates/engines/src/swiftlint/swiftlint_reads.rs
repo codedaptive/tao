@@ -16,7 +16,9 @@ pub(crate) fn swiftlint_reads(rule: &Rule, at: &ReadsAt) -> Result<Vec<PathBuf>,
     }
     if rule.params.is_empty() {
         let dirs: BTreeSet<_> = at.files.iter().filter_map(|file| {
-            at.folder.join(file.as_str()).parent().map(PathBuf::from)
+            let mut path = at.folder.to_path_buf();
+            path.extend(file.as_str().split('/'));
+            path.parent().map(PathBuf::from)
         }).collect();
         for dir in dirs {
             paths.extend(dir.ancestors().take_while(|dir| *dir != at.folder)

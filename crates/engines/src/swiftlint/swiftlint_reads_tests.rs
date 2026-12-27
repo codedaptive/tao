@@ -105,3 +105,23 @@ fn swiftlint_reads_unreadable_cases() {
     }
     assert!(failed.is_empty(), "failed rows: {failed:?}");
 }
+
+#[test]
+fn swiftlint_reads_nested_unreadable_two_deep() {
+    let text = "version = 1\n[[rule]]\nid = \"a\"\nengine = \"swiftlint\"\ncheck = \"file_length\"\nfix = \"f\"\n";
+    let rule = &RuleFile::parse(text, Path::new(".")).unwrap().rules[0];
+    let at = ReadsAt {
+        folder: Path::new("/repo/pkg"),
+        top: Path::new("/repo"),
+        files: &[RelPath::new("Sources/App/a.swift")],
+        fs: &FakeFiles::new().with_file("/repo/pkg/.swiftlint.yml", "")
+            .with_file("/repo/pkg/Sources/App/.swiftlint.yml", b"\xff\xfe"),
+        env: &|_| None,
+    };
+    let expected = if cfg!(windows) {
+        "/repo/pkg\\Sources\\App\\.swiftlint.yml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    } else {
+        "/repo/pkg/Sources/App/.swiftlint.yml: cctao cannot read it: not UTF-8 text; exceptions go in the rule file"
+    };
+    assert_eq!(swiftlint_reads(rule, &at), Err(expected.to_string()));
+}
