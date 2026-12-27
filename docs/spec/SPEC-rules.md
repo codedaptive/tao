@@ -57,6 +57,14 @@ expires = "2027-03-31"           # required: the last day it holds, in UTC (Tao 
   `exclude` and a kit's `paths`, a character with no glob meaning (a trailing `$`, say) matches itself, never every
   path. A glob that does not compile (an unbalanced `[`) is a Problem naming the pattern and its rule, kit or override,
   never a rule silently dropped. Each of the four places has a failing case.
+- **`[refusal_overrides]`** (ADR 0141, ADR 0144): the rule file's table of refusal settings (SPEC-cli, Each refusal
+  cctao imposes has its own override). It is a table apart from `[[override]]`, which changes a set's rule. Each key
+  must be a setting a rule file may set, and none exists yet. A key that names a setting of the user's config
+  (`records_through_links`, `install_record_through_links`, `config_through_link`) is a Problem at the key: what
+  "`<key>` guards the user's home folder, so a rule file cannot set it", fix "Set it under [refusal_overrides] in
+  your own ~/.config/cctao/config.toml, or remove it here." Any other key is an unknown key. A value other than
+  `true` or `false` is a Problem at the value. `RuleFile::refusal_overrides() -> Vec<String>` gives the settings set
+  to `true`, in name order.
 - **Matching keeps case** (ADR 0140). The globs in those four places, and an exception's `path`, match a path with
   its case as written, on every file system: `src/**` does not match `Src/main.rs`, even on a case-insensitive
   volume. So a check gives the same answer on a Mac and in CI.

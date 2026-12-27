@@ -146,6 +146,16 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
     (Debug, Clone, PartialEq, Eq, Serialize) is one entry. cli adds the engines' entries to a built report with
     `Report::with_uncertain(self, Vec<Uncertain>) -> Report`, which appends to `uncertain`, sets
     `counts.uncertain` and changes nothing else. Entries are sorted by path, then rule.
+- **`overrides_in_force`** (ADR 0141, ADR 0144): `[{"setting": "<name>", "file": "<path>"}]`, always present, `[]`
+  with none. Each entry is a refusal setting set to `true` in a place cctao trusts, with the file it came from: the
+  rule file's `[refusal_overrides]`, or the user's config's when that config is trusted (SPEC-cli, Each refusal cctao
+  imposes has its own override). An override is not an exception: it is not in `exceptions_in_force`, and the
+  counts line is unchanged. Text prints one line per entry after the `uncertain:` lines, `override in force:
+  <setting> (<file>)`. An entry never sets an exit code. Entries are sorted by setting, then by
+  file, so the same input gives the same report.
+  - **Interface:** `report::OverrideInForce { setting: String, file: String }` (Debug, Clone, PartialEq, Eq,
+    Serialize) is one entry. cli adds the list with `Report::with_overrides(self, Vec<OverrideInForce>) -> Report`,
+    which sets `overrides_in_force` and changes nothing else.
 - Order: findings sorted by path, line, col, rule. Same input, same report (safe to repeat, mission 7).
 
 ## WO-report-2: exceptions
