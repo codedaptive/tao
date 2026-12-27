@@ -72,6 +72,6 @@ fn no_file_under_cases() {
     let existing = cases.iter().map(|&(label, rule, files, scripts, only, expected)|
         (label, rule, files, scripts, only, None, &disk, expected));
     for (label, rule, files, scripts, only, folder, fake, expected) in existing.chain(added) {
-        assert_eq!(no_file_under(rule, files, scripts, &paths(only), folder, fake), expected, "{label}");
+        assert_eq!(no_file_under(rule, files, scripts, &paths(only), folder, fake, &[]), expected, "{label}");
     }
 }

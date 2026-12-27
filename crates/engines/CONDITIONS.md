@@ -152,7 +152,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Embedded text works alone and overrides a repository copy — `embedded_text_reaches_ast_grep_through_a_temporary_file_with_no_repository_file`, `embedded_text_beats_a_repository_file_of_the_same_name`.
 - Embedded placeholders receive the rule params — `params_are_filled_into_the_embedded_text`.
 - An unreadable rule stops before launch — `a_rule_yaml_that_cannot_be_read_is_failed_and_nothing_runs`.
-- A parent escape is outside and a symlink check meets a link; both fail — `refuses_parent_check_outside_folder`, `refuses_symlink_check_outside_folder` (Unix only: it makes a file symbolic link, which Windows makes only in Developer Mode or with admin rights).
+- A parent escape is outside and a symlink check meets a link; both fail, the first naming ast_grep_rule_outside_folder and the second ast_grep_rule_through_links — `refuses_parent_check_outside_folder`, `refuses_symlink_check_outside_folder` (Unix only: it makes a file symbolic link, which Windows makes only in Developer Mode or with admin rights).
 - A second hard link anywhere prevents launch — `hard_link_to_outside_yaml_is_refused_without_running`, `hard_link_with_both_names_inside_is_refused_without_running`.
 - A second hard link or a FIFO makes the rule YAML read fail before launch — `repository_yaml_open_errors`.
 - A folder that cannot be opened during the rule read is named in the failure before launch — `repository_yaml_open_errors`.
@@ -228,16 +228,17 @@ Each function or method visible outside its own file, with one line per conditio
 
 - An inside file returns its text — `file_inside_folder_is_read`.
 - A file in a real subfolder is read — `file_in_subfolder_is_read_through_disk`.
-- A linked folder on the walk, a symbolic link or on Windows a junction, meets a link and fails — `a_linked_folder_on_the_walk_is_refused`.
+- A linked folder on the walk, a symbolic link or on Windows a junction, meets a link and fails, naming ast_grep_rule_through_links. With that setting set, the YAML is opened following the link — `a_linked_folder_on_the_walk_is_refused`, `through_setting_reads_a_linked_folder_inside`, `through_setting_reads_a_windows_junction`.
 - Windows: a compressed rule YAML (a reparse point that is not a link) is read as the file it is — `compressed_file_is_read_through_disk`.
 - A missing rule fails — `read_rule_yaml_tests::missing_file_reports_read_failure`.
 - A parent escape is refused — `read_rule_yaml_tests::parent_file_outside_folder_is_refused`.
-- A hard link outside the folder is refused — `hard_link_to_file_outside_folder_is_refused`.
+- A hard link outside the folder is refused, naming ast_grep_rule_hard_linked. With that setting set, a YAML with a second name, inside or outside the folder, is read — `hard_link_to_file_outside_folder_is_refused`, `hard_link_setting_reads_a_second_name_inside_or_outside`.
 - A resolved rule file that cannot be opened fails with its name and the read error — `a_resolved_rule_file_can_fail_at_open`.
 - A refusal from the single-link read (a link, a change while open, a second hard link, an unreadable folder, a non-file) fails the rule with its reason and returns no text — `a_resolved_rule_file_can_fail_at_open`.
 - An unreadable folder above the rule fails — `hits_ast_grep_tests::repository_yaml_open_errors`.
 - Non-UTF-8 contents fail — `hits_ast_grep_tests::repository_yaml_open_errors`.
 - A folder alias or a parent step in the folder path still reads the rule from the canonical folder — `read_rule_yaml_reads_through_the_canonical_folder`.
+- Windows: with ast_grep_rule_outside_folder set, an absolute drive path is read — `outside_setting_reads_an_absolute_drive_path`.
 
 ## ast_grep_source_files
 
@@ -249,7 +250,7 @@ Each function or method visible outside its own file, with one line per conditio
 - A declared path with a dot-named part is left out; resolve lists through `ast_grep_source_files`, the listing `ast_grep_files` uses — `resolve_ast_grep_cases`, `declared_resolutions_report_duplicate_names_and_extra_module_functions`.
 - A missing config gives no files — `resolve_checks_the_config_and_file_list_before_scanning`.
 - An unreadable config fails with its name — `resolve_checks_the_config_and_file_list_before_scanning`.
-- A resolve config reached through a linked folder meets a link and fails with its name — `a_resolve_config_through_a_linked_folder_is_refused`.
+- A resolve config reached through a linked folder meets a link and fails with its name, naming ast_grep_rule_through_links. It takes the rule file's settings, so with ast_grep_rule_through_links set it is read — `a_resolve_config_through_a_linked_folder_is_refused`.
 - Invalid config structure stops resolution — `resolve_checks_the_config_and_file_list_before_scanning`.
 - File enumeration failure stops resolution — `resolve_checks_the_config_and_file_list_before_scanning`.
 - Only in-scope declarations reach the scan — `resolve_scans_only_scoped_declarations_and_propagates_scan_errors`.
@@ -277,14 +278,17 @@ Each function or method visible outside its own file, with one line per conditio
 - An inside file returns its canonical path — `file_inside_folder_resolves_to_canonical_path`.
 - A parent step is folded by names first, so it can resolve inside and a link it removes is not met — `subdirectory_parent_component_can_resolve_inside_folder`, `rule_yaml_path_cases`.
 - A check that ends in a separator names a folder and fails as not a regular file — `rule_yaml_path_cases`, `repository_yaml_open_errors`.
-- A parent escape fails — `rule_yaml_path_tests::parent_file_outside_folder_is_refused`.
-- A file symlink inside the folder meets a link and fails; no link is followed — `symlink_to_file_inside_folder_is_refused` (Unix only: a file symbolic link, which Windows makes only in Developer Mode or with admin rights).
-- An outside symlink meets a link and fails — `symlink_to_file_outside_folder_is_refused` (Unix only, same reason).
+- A parent escape fails, naming ast_grep_rule_outside_folder, unless that setting is set — `rule_yaml_path_tests::parent_file_outside_folder_is_refused`, `rule_yaml_path_cases`.
+- A file symlink inside the folder meets a link and fails, naming ast_grep_rule_through_links. With that setting set the link is followed; what it reaches outside the folder still fails with the outside why unless ast_grep_rule_outside_folder is set too — `symlink_to_file_inside_folder_is_refused`, `through_setting_reads_a_symlinked_yaml_inside` (Unix only: a file symbolic link, which Windows makes only in Developer Mode or with admin rights).
+- An outside symlink meets a link and fails, naming ast_grep_rule_through_links. With that setting set the link is followed; what it reaches outside the folder still fails with the outside why unless ast_grep_rule_outside_folder is set too — `symlink_to_file_outside_folder_is_refused` (Unix only, same reason).
 - A missing file gives a read error — `rule_yaml_path_tests::missing_file_reports_read_failure`.
 - A missing folder gives a read error — `a_check_under_a_missing_folder_cannot_be_read`.
-- A symlinked subfolder leading outside meets a link and fails — `symlinked_subfolder_to_outside_is_refused` (Unix only, same reason).
-- A linked folder inside the rule file's folder, a symbolic link or on Windows a junction, meets a link and fails — `linked_folder_inside_is_refused`.
+- A symlinked subfolder leading outside meets a link and fails, naming ast_grep_rule_through_links. With that setting set the link is followed; what it reaches outside the folder still fails with the outside why unless ast_grep_rule_outside_folder is set too — `symlinked_subfolder_to_outside_is_refused` (Unix only, same reason).
+- A linked folder inside the rule file's folder, a symbolic link or on Windows a junction, meets a link and fails, naming ast_grep_rule_through_links, unless that setting is set — `linked_folder_inside_is_refused`, `rule_yaml_path_cases`.
 - A folder alias or a parent step in the rule file's folder path gives the same canonical rule path; a link in the check fails — `rule_yaml_path_cases`.
+- With ast_grep_rule_outside_folder set, a climbing or absolute check is read where it points, walked from the YAML's own folder made canonical, so a link in the climbed part is followed once — `rule_yaml_path_cases`, `outside_setting_reads_parent_and_climb_back_paths`, `outside_setting_follows_a_link_in_the_climbed_part`.
+- A check that climbs out and, resolved as text, comes back inside the folder is read as a path inside: with only ast_grep_rule_outside_folder set, a link on its walk fails naming ast_grep_rule_through_links, and with no link it is read — `rule_yaml_path_cases`, `outside_setting_reads_parent_and_climb_back_paths`, `climb_back_still_refuses_a_link_without_the_through_setting`.
+- With only ast_grep_rule_through_links set, a link that leads outside fails with the outside why; with ast_grep_rule_outside_folder too it is read — `rule_yaml_path_cases`, `through_setting_needs_outside_setting_for_a_link_outside`.
 
 ## rule_yaml_text
 
@@ -294,9 +298,9 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## rule_yaml_why
 
-- Outside means outside the rule file's folder — `rule_yaml_why_cases`.
-- A link, a change while open or a part that is not a folder gives `changed while it was opened` — `rule_yaml_why_cases`.
-- More than one hard link is refused — `rule_yaml_why_cases`.
+- Outside means outside the rule file's folder and ends (override: ast_grep_rule_outside_folder) — `rule_yaml_why_cases`.
+- A link, a change while open or a part that is not a folder gives `changed while it was opened`. These never carry a setting — `rule_yaml_why_cases`.
+- More than one hard link is refused and ends (override: ast_grep_rule_hard_linked) — `rule_yaml_why_cases`.
 - A file that is not a regular file is named — `rule_yaml_why_cases`.
 - Any other read failure gives `cannot read` with the port's reason — `rule_yaml_why_cases`.
 
@@ -1182,6 +1186,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Resolve conflicts and invalid count settings fail — `a_refused_check_or_param_is_failed_with_its_flows_stderr_and_any_other_rule_is_not_refused`
 - Thresholds must suit the selected check — `a_refused_check_or_param_is_failed_with_its_flows_stderr_and_any_other_rule_is_not_refused`
 - Valid checks and parameters pass — `a_refused_check_or_param_is_failed_with_its_flows_stderr_and_any_other_rule_is_not_refused`
+- An absolute or climbing ast-grep check is refused before reading, with the absolute-path why or the outside why, both ending (override: ast_grep_rule_outside_folder). With that setting set it is not refused; the other two settings do not lift it — `a_refused_check_or_param_is_failed_with_its_flows_stderr_and_any_other_rule_is_not_refused`.
 
 ## is_file_at
 

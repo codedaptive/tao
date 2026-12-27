@@ -80,7 +80,7 @@ fn clippy_rules_fail_on_listing_failure_except_excluded_rules() {
             let host = Host {
                 ports: crate::disk_ports::disk_ports(),
                 run: &run, on_path: &|_| true, raw_chars: &Cell::new(None),
-                skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[],
+                skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[], settings: &[],
             };
             let got = run_rules_counted_with(&file, &dir.0, &[], &host, &[]);
             let clippy_runs: Vec<_> = got.iter().filter(|run| run.engine == Engine::Clippy).collect();

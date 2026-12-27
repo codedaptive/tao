@@ -15,6 +15,7 @@ pub(crate) fn ast_grep_files(
     folder: &Path,
     only: &[RelPath],
     ports: EnginePorts<'_>,
+    settings: &[rules::RuleSetting],
 ) -> Result<Vec<OsString>, Stop> {
     let files = ast_grep_source_files(folder, ports)?;
     let checked: Vec<_> = files.iter().filter(|path| ast_grep_keeps(filled, path)).cloned().collect();
@@ -26,7 +27,7 @@ pub(crate) fn ast_grep_files(
     } else {
         let listed: Vec<_> = files.iter().map(|path| RelPath::from_path(path)).collect();
         let cut = under_only(checked, only)?;
-        if cut.is_empty() || no_file_under(rule, &listed, None, only, Some(folder), ports.files) {
+        if cut.is_empty() || no_file_under(rule, &listed, None, only, Some(folder), ports.files, settings) {
             return Err(Stop::NoFiles { why: NO_FILE_UNDER_PATHS_WHY.to_string() });
         }
         cut

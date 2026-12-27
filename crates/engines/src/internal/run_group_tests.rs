@@ -90,7 +90,11 @@ fn grouped(ids: &[&str], run: &dyn Fn(&Cmd) -> Result<Output, ProcError>, ruff: 
     let (file, rules) = group(ids);
     let rules: Vec<&Rule> = rules.iter().collect();
     let on_path = move |program: &str| ruff && program == "ruff";
-    let host = Host { ports: crate::fake_ports::fake_ports(), run, on_path: &on_path, raw_chars: &Cell::new(Some(999)), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
+    let host = Host {
+        ports: crate::fake_ports::fake_ports(),
+        run, on_path: &on_path, raw_chars: &Cell::new(Some(999)),
+        skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[], settings: &[],
+    };
     let versions = [EngineVersion { engine: Engine::Ruff, version: Some("0.17.4".into()) }];
     run_group(&file, &rules, Ok(Path::new(FOLDER)), &[], &host, &versions, &hits_without_settings)
 }
@@ -119,8 +123,11 @@ fn run_group_carries_each_rules_uncertainty() {
     for writes_second in [false, true] {
         let runs = Cell::new(0);
         let run = |_: &Cmd| { runs.set(runs.get() + 1); ok(0, "[]", "") };
-        let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true,
-            raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
+        let host = Host {
+            ports: crate::fake_ports::fake_ports(),
+            run: &run, on_path: &|_| true, raw_chars: &Cell::new(None),
+            skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[], settings: &[],
+        };
         let hits = |rule: &Rule, _: Result<&Path, &Stop>, host: &Host| {
             let cmd = entry_cmd(entry_of(rule.engine), OsStr::new(&rule.check), &[], None, Path::new(FOLDER), host.ports);
             (host.run)(&cmd).map_err(|_| Stop::Failed { code: None, stderr: "probe".into() })?;
@@ -249,7 +256,11 @@ fn a_rule_stopped_before_its_run_stays_out_of_it_and_the_count_goes_on_the_first
     };
     let (file, rules) = group(&["stopped", "none-compare", "unused"]);
     let rules: Vec<&Rule> = rules.iter().collect();
-    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|program| program == "ruff", raw_chars: &Cell::new(Some(999)), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
+    let host = Host {
+        ports: crate::fake_ports::fake_ports(),
+        run: &run, on_path: &|program| program == "ruff", raw_chars: &Cell::new(Some(999)),
+        skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[], settings: &[],
+    };
     let versions = [EngineVersion { engine: Engine::Ruff, version: Some("0.17.4".into()) }];
     let got = run_group(&file, &rules, Ok(Path::new(FOLDER)), &[], &host, &versions, &hits);
     let stopped = RuleOutcome::Failed { rule: "stopped".into(), engine: Engine::Ruff, code: None, stderr: "stopped before its run".into(), errors: Vec::new() };

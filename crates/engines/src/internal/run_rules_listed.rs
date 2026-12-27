@@ -27,6 +27,7 @@ pub(crate) fn run_rules_listed(
     hits: &HitsFn<'_>,
     reads: &ReadsFn<'_>,
 ) -> Vec<RuleRun> {
+    let host = &Host { settings: &file.refusal_overrides, ..*host };
     let mut runs: Vec<(usize, RuleRun)> = Vec::new();
     let mut running: Vec<usize> = Vec::new();
     for (at, rule) in file.rules.iter().enumerate() {
@@ -129,7 +130,7 @@ fn before_run(
             return failed(stop);
         }
     }
-    if let Some(stop) = refused(rule) {
+    if let Some(stop) = refused(rule, &file.refusal_overrides) {
         return failed(stop);
     }
     let why = match (files, scripts) {
@@ -137,7 +138,7 @@ fn before_run(
         (Err(stop), _) => return failed(listing_failed(rule, stop)),
         (_, Err(stop)) if rule.engine == Engine::ShellCheck => return failed(listing_failed(rule, stop)),
         (Ok(Some(paths)), _) if no_file_match(rule, paths) => NO_FILE_MATCH_WHY,
-        (Ok(Some(paths)), _) if no_file_under(rule, paths, scripts.ok().flatten(), only, folder, file_port) => {
+        (Ok(Some(paths)), _) if no_file_under(rule, paths, scripts.ok().flatten(), only, folder, file_port, &file.refusal_overrides) => {
             NO_FILE_UNDER_PATHS_WHY
         }
         _ => return None,

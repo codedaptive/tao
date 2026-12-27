@@ -38,6 +38,6 @@ fn ast_grep_listed_cases() {
         let repo = FakeRepo::new()
             .with_copy(folder.into(), Oid("abc".into()), vec![], vec![path.into()], vec![], vec![]);
         let ports = crate::EnginePorts { repo: &repo, files: &files, ..crate::fake_ports::fake_ports() };
-        assert_eq!(ast_grep_listed(rule, Some(folder), only, ports), expected, "{name}");
+        assert_eq!(ast_grep_listed(rule, Some(folder), only, ports, &[]), expected, "{name}");
     }
 }

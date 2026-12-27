@@ -36,13 +36,13 @@ fn run_case(name: &str, source_inside: bool, hard_link: bool) -> (Result<Vec<Hit
         Ok(Output { code: Some(0), stdout: Vec::new(), stderr: Vec::new() })
     };
     let on_path = |_: &str| -> bool { panic!("hits_ast_grep looks nothing up on PATH") };
-    let got = hits_ast_grep(&AST_GREP, &file.rules[0], &folder, &Host { ports: crate::disk_ports::disk_ports(), run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] });
+    let got = hits_ast_grep(&AST_GREP, &file.rules[0], &folder, &Host { ports: crate::disk_ports::disk_ports(), run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[], settings: &[] });
     fs::remove_dir_all(&root).unwrap();
     (got, seen.into_inner())
 }
 
 fn assert_refused(got: Result<Vec<Hit>, Stop>, seen: Vec<Cmd>) {
-    assert_eq!(got, Err(Stop::Failed { code: None, stderr: "ast-grep rule link.yml has more than one hard link: cctao reads a rule YAML only when its folder holds the only link".to_string() }));
+    assert_eq!(got, Err(Stop::Failed { code: None, stderr: "ast-grep rule link.yml has more than one hard link: cctao reads a rule YAML only when its folder holds the only link (override: ast_grep_rule_hard_linked)".to_string() }));
     assert!(seen.is_empty());
 }
 

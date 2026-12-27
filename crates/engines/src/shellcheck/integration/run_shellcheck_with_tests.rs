@@ -78,6 +78,7 @@ fn check(repo: &Path) -> (Result<Vec<Hit>, Stop>, Option<usize>, Vec<Skipped>) {
         uncertain: &Default::default(),
         base: None,
         only: &[],
+        settings: &[],
     };
     let result = run_shellcheck_with(LIST, &|dir| shell_files(dir, host.ports), &entry, &file.rules.remove(0), repo, &host);
     (result, raw_chars.get(), skipped.take())

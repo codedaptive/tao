@@ -65,7 +65,10 @@ fn package_cmd_cases() {
         let on_path = |_: &str| -> bool { panic!("package_cmd looks nothing up on PATH") };
         let only: Vec<RelPath> = only.iter().map(|path| RelPath::new(path)).collect();
         let raw_chars = Cell::new(None);
-        let host = Host { ports, run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &only };
+        let host = Host {
+            ports, run: &run, on_path: &on_path, raw_chars: &raw_chars,
+            skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &only, settings: &[],
+        };
         let cmd = Cmd { args: os(&CHECK), cwd: Some(PathBuf::from(W)), ..Cmd::new("cargo") };
         let got = package_cmd(cmd, Path::new(W), Path::new(W), &host);
         assert_eq!(got.map(|cmd| cmd.args), want, "{case}");
@@ -99,6 +102,7 @@ fn metadata_errors_stop_package_selection() {
             uncertain: &Default::default(),
             base: None,
             only: &[RelPath::new("one/src/lib.rs")],
+            settings: &[],
         };
         assert_eq!(package_cmd(Cmd::new("cargo"), folder, folder, &host).err(), Some(expected));
     }

@@ -23,7 +23,7 @@ pub(crate) fn resolve_ast_grep(
 ) -> Result<Vec<Hit>, Stop> {
     let text = match host.ports.files.read_link_info(&folder.join(config)) {
         Err(FileError::NotFound) => None,
-        _ => Some(read_rule_yaml(host.ports.files, folder, config)
+        _ => Some(read_rule_yaml(host.ports.files, folder, config, host.settings)
             .map_err(|err| failed(format!("cannot read resolve config {config}: {err}")))?),
     };
     let entries = resolve_entries(config, text.as_deref())?;

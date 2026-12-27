@@ -8,7 +8,7 @@ pub(crate) fn check_host<T>(ports: EnginePorts<'_>, base: Option<&str>, then: im
     let run = |cmd: &Cmd| ports.processes.run(cmd, ports.env);
     let on_path = |program: &str| ports.processes.which(OsStr::new(program), ports.env).is_some();
     let host = Host {
-        ports, run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base, only: &[],
+        ports, run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base, only: &[], settings: &[],
     };
     then(&host)
 }

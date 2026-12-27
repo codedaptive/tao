@@ -32,5 +32,5 @@ fn yamllint_entry_drives_the_command_version_and_refusal() {
     let text = "version = 1\n[[rule]]\nid = \"t\"\nengine = \"yamllint\"\ncheck = \"truthy\"\nfix = \"f\"\nparams = { x = \"y\" }\n";
     let file = RuleFile::parse(text, Path::new("/w/yaml")).unwrap();
     let stderr = "yamllint param x: a yamllint rule takes no params".to_string();
-    assert_eq!(refused(&file.rules[0]), Some(Stop::Failed { code: None, stderr }));
+    assert_eq!(refused(&file.rules[0], &[]), Some(Stop::Failed { code: None, stderr }));
 }

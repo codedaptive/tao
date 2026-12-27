@@ -4,15 +4,15 @@ use crate::entry_of::entry_of;
 use crate::failed::failed;
 use crate::outside::outside;
 use crate::types::Stop;
-use rules::{Engine, Rule};
+use rules::{Engine, Rule, RuleSetting};
 use std::path::{Component, Path};
 
-pub(crate) fn refused(rule: &Rule) -> Option<Stop> {
+pub(crate) fn refused(rule: &Rule, settings: &[RuleSetting]) -> Option<Stop> {
     let entry = entry_of(rule.engine);
     if rule.config.is_some() && entry.rule_config == RuleConfig::Refused {
         return Some(failed(format!("{} takes no config file; remove config from rule {}", entry.name, rule.id)));
     }
-    if let Some(why) = (entry.refuse)(&rule.check).or_else(|| rule_yaml_refusal(rule)) {
+    if let Some(why) = (entry.refuse)(&rule.check).or_else(|| rule_yaml_refusal(rule, settings)) {
         return Some(failed(why));
     }
     if let Err(err) = param_args(entry, &rule.params) {
@@ -30,22 +30,20 @@ pub(crate) fn refused(rule: &Rule) -> Option<Stop> {
     }
 }
 
-/// The refusal of an ast-grep rule whose check, naming its rule YAML, is an absolute path or climbs above the rule
-/// file's folder: read as text, each normal component goes down one folder, `..` up one and `.` nowhere, and a depth
-/// below the folder at any step is outside it, even if a later component names the folder again. A rule whose YAML is
-/// embedded reads no file, so its check is not a path.
-fn rule_yaml_refusal(rule: &Rule) -> Option<String> {
-    if rule.engine != Engine::AstGrep || rule.embedded_yaml().is_some() {
+fn rule_yaml_refusal(rule: &Rule, settings: &[RuleSetting]) -> Option<String> {
+    if rule.engine != Engine::AstGrep || rule.embedded_yaml().is_some() || settings.contains(&RuleSetting::AstGrepRuleOutsideFolder) {
         return None;
     }
     let check = &rule.check;
     if Path::new(check).is_absolute() {
-        return Some(format!("ast-grep rule {check} is an absolute path: a check names a file inside the rule file's folder"));
+        return Some(format!(
+            "ast-grep rule {check} is an absolute path: a check names a file inside the rule file's folder (override: {})",
+            RuleSetting::AstGrepRuleOutsideFolder.name()
+        ));
     }
     climbs_out(Path::new(check)).then(|| outside(check))
 }
 
-/// Whether the relative `path`'s depth goes below zero at any component.
 fn climbs_out(path: &Path) -> bool {
     path.components()
         .try_fold(0usize, |depth, part| match part {

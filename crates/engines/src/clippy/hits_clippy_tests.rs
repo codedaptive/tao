@@ -52,7 +52,10 @@ pub(super) fn hits_with(ports: EnginePorts<'static>, rules: &str, folder: &Path,
         }
     };
     let on_path = |_: &str| -> bool { panic!("hits_clippy looks nothing up on PATH") };
-    let got = hits_clippy(&CLIPPY, &file.rules[0], folder, &Host { ports, run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] });
+    let got = hits_clippy(&CLIPPY, &file.rules[0], folder, &Host {
+        ports, run: &run, on_path: &on_path, raw_chars: &Cell::new(None),
+        skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[], settings: &[],
+    });
     (got, seen.into_inner())
 }
 

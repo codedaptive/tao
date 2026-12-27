@@ -12,4 +12,5 @@ pub(crate) struct Host<'a> {
     pub(crate) uncertain: &'a Cell<Vec<Uncertain>>,
     pub(crate) base: Option<&'a str>,
     pub(crate) only: &'a [RelPath],
+    pub(crate) settings: &'a [rules::RuleSetting],
 }

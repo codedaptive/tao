@@ -13,15 +13,15 @@ fn repository_yaml_open_errors() {
     let unreadable = format!("cannot read {}: cannot open folder /w; cctao does not run ast-grep there",
         folder.join("sgconfig.yml").display());
     let cases = [
-        ("hard link", FakeFiles::new().with_file("w/rules/names.yml", "id: names\n").with_hard_link("w/other.yml", "w/rules/names.yml"), "names.yml", "ast-grep rule names.yml has more than one hard link: cctao reads a rule YAML only when its folder holds the only link"),
+        ("hard link", FakeFiles::new().with_file("w/rules/names.yml", "id: names\n").with_hard_link("w/other.yml", "w/rules/names.yml"), "names.yml", "ast-grep rule names.yml has more than one hard link: cctao reads a rule YAML only when its folder holds the only link (override: ast_grep_rule_hard_linked)"),
         ("fifo", FakeFiles::new().with_fifo("w/rules/names.yml"), "names.yml", "ast-grep rule names.yml is not a regular file"),
         ("unreadable folder", FakeFiles::new().with_unreadable_folder("w").with_file("w/rules/names.yml", "id: names\n"), "names.yml", unreadable.as_str()),
         ("named folder", FakeFiles::new().with_file("w/rules/sub/names.yml", "id: names\n")
             .with_failing_call(ports_fakes::FilesOp::ReadSingleLink, 1, ports::FileError::FolderUnreadable("/w/rules/sub".into())),
             "sub/names.yml", "cannot read ast-grep rule sub/names.yml: cannot open folder /w/rules/sub"),
-        ("link", FakeFiles::new().with_file("w/outside.yml", "id: outside\n").with_link("w/rules/names.yml", "../outside.yml"), "names.yml", "ast-grep rule names.yml meets a link: cctao opens a rule YAML without following links"),
+        ("link", FakeFiles::new().with_file("w/outside.yml", "id: outside\n").with_link("w/rules/names.yml", "../outside.yml"), "names.yml", "ast-grep rule names.yml meets a link: cctao opens a rule YAML without following links (override: ast_grep_rule_through_links)"),
         ("file in middle", FakeFiles::new().with_file("w/rules/names.yml", "id: names\n"), "names.yml/inner.yml", "ast-grep rule names.yml/inner.yml changed while it was opened"),
-        ("absolute", FakeFiles::new().with_file("w/outside.yml", "id: outside\n").with_folder("w/rules"), "/w/outside.yml", "ast-grep rule /w/outside.yml is outside the rule file's folder"),
+        ("absolute", FakeFiles::new().with_file("w/outside.yml", "id: outside\n").with_folder("w/rules"), "/w/outside.yml", "ast-grep rule /w/outside.yml is outside the rule file's folder (override: ast_grep_rule_outside_folder)"),
         ("folder", FakeFiles::new().with_folder("w/rules"), ".", "ast-grep rule . is not a regular file"),
         ("folder marked", FakeFiles::new().with_file("w/rules/names.yml", "id: names\n"), "names.yml/", "ast-grep rule names.yml/ is not a regular file"),
         ("invalid utf8", FakeFiles::new().with_file("w/rules/names.yml", [0xff]), "names.yml", "cannot read ast-grep rule names.yml: not UTF-8 text"),
@@ -36,7 +36,7 @@ fn repository_yaml_open_errors() {
             skipped: &Default::default(),
             uncertain: &Default::default(),
             base: None,
-            only: &[],
+            only: &[], settings: &[],
         };
         let rule = Rule::new("own", Engine::AstGrep, check);
         assert_eq!(hits_ast_grep(&AST_GREP, &rule, folder, &host),
@@ -55,7 +55,7 @@ fn embedded_mode_errors_precede_io() {
         skipped: &Default::default(),
         uncertain: &Default::default(),
         base: None,
-        only: &[],
+        only: &[], settings: &[],
     };
     let text = "version = 1\n[[rule]]\nid = 'a'\nengine = 'ast-grep'\ncheck = 'r.yml'\nfix = 'f'";
     for (params, why) in [
@@ -74,7 +74,9 @@ fn embedded_mode_errors_precede_io() {
 fn narrowing_lists_only_the_named_files_of_the_rule_language() {
     let folder = Path::new(crate::fake_top::FAKE_TOP);
     let listed = ["src/a.py", "main.rs", "run.py", "lib/b.py"];
-    let files = listed.iter().fold(FakeFiles::new(), |files, path| files.with_file(folder.join(path), ""));
+    let files = listed.iter().fold(FakeFiles::new(), |files, path| files.with_file(folder.join(path), ""))
+        .with_file(folder.join("names.yml"), "id: names\nlanguage: Python\n")
+        .with_hard_link(folder.join("other.yml"), folder.join("names.yml"));
     let repo = crate::fake_copy::fake_copy(&listed);
     let mut rule = Rule::new("own", Engine::AstGrep, "names.yml");
     rule.embedded_text = Some("id: names\nlanguage: Python\n");
@@ -93,8 +95,14 @@ fn narrowing_lists_only_the_named_files_of_the_rule_language() {
         skipped: &Default::default(),
         uncertain: &Default::default(),
         base: None,
-        only: &only,
+        only: &only, settings: &[],
     };
+    assert_eq!(hits_ast_grep(&AST_GREP, &rule, folder, &host), Ok(vec![]));
+    assert!(ran.get());
+
+    let host = Host { settings: &[rules::RuleSetting::AstGrepRuleHardLinked], ..host };
+    rule.embedded_text = None;
+    ran.set(false);
     assert_eq!(hits_ast_grep(&AST_GREP, &rule, folder, &host), Ok(vec![]));
     assert!(ran.get());
 }
@@ -136,7 +144,7 @@ fn sgconfig_refusals_precede_rule_reads_and_spawns() {
                 ports: crate::EnginePorts { files: &files, ..crate::fake_ports::fake_ports() },
                 run: &|_| panic!("unexpected run: {label}"),
                 on_path: &|_| panic!("unexpected lookup: {label}"),
-                raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: Some("abc123"), only: &[],
+                raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: Some("abc123"), only: &[], settings: &[],
             };
             assert_eq!(hits_ast_grep(&AST_GREP, &file.rules[0], folder, &host),
                 Err(Stop::Failed { code: None, stderr: expected }), "{label}");
@@ -164,7 +172,7 @@ fn resolve_scan_passes_custom_languages_ignore() {
             ran.set(true);
             Ok(ports::Output { code: Some(0), stdout: vec![], stderr: vec![] })
         },
-        on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[],
+        on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[], settings: &[],
     };
     let got = hits_ast_grep(&AST_GREP, &file.rules[0], folder, &host).unwrap();
     assert!(ran.get());
@@ -196,7 +204,7 @@ fn clean_nearest_sgconfig_allows_scan() {
                     ran.set(true);
                     Ok(ports::Output { code: Some(0), stdout: vec![], stderr: vec![] })
                 },
-                on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[],
+                on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[], settings: &[],
             };
             assert_eq!(hits_ast_grep(&AST_GREP, &rule, &folder, &host), Ok(vec![]), "{label}");
             assert!(ran.get(), "{label}");
@@ -226,7 +234,7 @@ fn hits_ast_grep_keeps_scan_batch_order() {
                 "range": {"start": {"line": 2, "column": 0}}});
             Ok(ports::Output { code: Some(0), stdout: report.to_string().into_bytes(), stderr: vec![] })
         },
-        on_path: &|_| false, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &only,
+        on_path: &|_| false, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &only, settings: &[],
     };
     let hits = hits_ast_grep(&AST_GREP, &rule, folder, &host).unwrap();
     assert_eq!(seen.into_inner(), names.map(|name| vec![std::ffi::OsString::from(format!("./{name}"))]), "{case}");

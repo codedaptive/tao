@@ -62,7 +62,11 @@ fn versions_are_probed_once_uncounted_and_name_the_too_old_check() {
             panic!("unexpected command: {cmd:?}")
         }
     };
-    let host = Host { ports: crate::disk_ports::disk_ports(), run: &run, on_path: &|program| program == "ruff", raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
+    let host = Host {
+        ports: crate::disk_ports::disk_ports(),
+        run: &run, on_path: &|program| program == "ruff", raw_chars: &Cell::new(None),
+        skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[], settings: &[],
+    };
     let got = run_rules_versioned_with(&file, Path::new("/"), &[], &host, engine_version);
     assert_eq!(got, CheckedRules {
         runs: vec![
@@ -110,7 +114,11 @@ fn versions_are_probed_once_uncounted_and_name_the_too_old_check() {
 fn an_unresolved_folder_probes_nothing_and_fails_the_runs() {
     let file = RuleFile::parse(RULES, Path::new("no/such/engines-zut-folder")).unwrap();
     let run = |cmd: &Cmd| -> Result<Output, ProcError> { panic!("nothing may run: {cmd:?}") };
-    let host = Host { ports: crate::disk_ports::disk_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
+    let host = Host {
+        ports: crate::disk_ports::disk_ports(),
+        run: &run, on_path: &|_| true, raw_chars: &Cell::new(None),
+        skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[], settings: &[],
+    };
     let got = run_rules_versioned_with(&file, Path::new("/"), &[], &host, engine_version);
     assert_eq!(got.engines, vec![
         EngineVersion { engine: Engine::Ruff, version: None },
@@ -141,7 +149,11 @@ fix = "f"
         probes.set(probes.get() + 1);
         Ok(Output { code: Some(0), stdout: include_bytes!("../../shellcheck/fixtures/version.txt").to_vec(), stderr: vec![] })
     };
-    let host = Host { ports: crate::disk_ports::disk_ports(), run: &run, on_path: &|program| program == "shellcheck", raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
+    let host = Host {
+        ports: crate::disk_ports::disk_ports(),
+        run: &run, on_path: &|program| program == "shellcheck", raw_chars: &Cell::new(None),
+        skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[], settings: &[],
+    };
     let got = run_rules_versioned_with(&file, &repo, &[], &host, engine_version);
     fs::remove_dir_all(&repo).unwrap();
     assert_eq!(probes.get(), 1);
@@ -171,7 +183,11 @@ fix = "f"
         commands.borrow_mut().push(format!("{} {}", cmd.program.to_string_lossy(), args.join(" ")));
         output(0, "ruff 0.17.4\n", "")
     };
-    let host = Host { ports: crate::disk_ports::disk_ports(), run: &run, on_path: &|program| program == "ruff", raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
+    let host = Host {
+        ports: crate::disk_ports::disk_ports(),
+        run: &run, on_path: &|program| program == "ruff", raw_chars: &Cell::new(None),
+        skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[], settings: &[],
+    };
     let got = run_rules_versioned_with(&file, Path::new("/"), &[], &host, engine_version);
     assert_eq!(got, CheckedRules {
         runs: vec![RuleRun::new("base-only".into(), Engine::Ruff, RuleOutcome::NotAvailable {

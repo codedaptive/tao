@@ -16,7 +16,7 @@ fn no_file_listed_cases() {
         called.set(true);
         Err(Stop::Failed { code: None, stderr: "listing failed".into() })
     };
-    assert_eq!(no_file_listed(&rule, Some(Path::new("/repo")), &[], &scripts, crate::fake_ports::fake_ports()), None);
+    assert_eq!(no_file_listed(&rule, Some(Path::new("/repo")), &[], &scripts, crate::fake_ports::fake_ports(), &[]), None);
     assert!(!called.get(), "Ruff must not list scripts");
 }
 
@@ -35,7 +35,7 @@ fn no_file_listed_ast_grep_cases() {
         let repo = FakeRepo::new()
             .with_copy(folder.into(), Oid("abc".into()), vec![], vec![path.into()], vec![], vec![]);
         let ports = crate::EnginePorts { repo: &repo, files: &files, ..crate::fake_ports::fake_ports() };
-        let got = no_file_listed(&embedded, Some(folder), only, &|_| panic!("unexpected script listing"), ports);
+        let got = no_file_listed(&embedded, Some(folder), only, &|_| panic!("unexpected script listing"), ports, &[]);
         assert_eq!(got.as_deref(), expected, "{path} {only:?}");
     }
 }
@@ -48,7 +48,7 @@ fn no_file_listed_swiftlint_cases() {
         let files = FakeFiles::new().with_file(folder.join(path), "");
         let repo = crate::fake_copy::fake_copy(&[path]);
         let ports = crate::EnginePorts { repo: &repo, files: &files, ..crate::fake_ports::fake_ports() };
-        let got = no_file_listed(&rule, Some(folder), &[], &|_| panic!("unexpected script listing"), ports);
+        let got = no_file_listed(&rule, Some(folder), &[], &|_| panic!("unexpected script listing"), ports, &[]);
         assert_eq!(got.as_deref(), expected, "{path}");
     }
 }

@@ -31,6 +31,7 @@ fn a_param_the_flow_cannot_read_fails_before_the_change_is_read() {
             uncertain: &Default::default(),
             base: Some("abc123"),
             only: &[],
+            settings: &[],
         };
         let got = run_co_change_with(
             &|dir, base, keep| {

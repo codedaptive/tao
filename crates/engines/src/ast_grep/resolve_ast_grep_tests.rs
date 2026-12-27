@@ -92,7 +92,7 @@ fn resolve_ast_grep_cases() {
             skipped: &Default::default(),
             uncertain: &Default::default(),
             base: None,
-            only: &[],
+            only: &[], settings: &[],
         };
         assert_eq!(resolve_ast_grep(&AST_GREP, &rule, folder, &host, filled, "cfg.json"), want, "{label}");
         assert!(pending.take().is_none(), "{label}: missing command");
@@ -119,7 +119,7 @@ fn resolve_ast_grep_keeps_declaration_batch_order() {
                 "metaVariables": {"single": {"NAME": {"text": (["red", "blue"][index])}}}});
             Ok(Output { code: Some(0), stdout: report.to_string().into_bytes(), stderr: vec![] })
         },
-        on_path: &|_| false, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[],
+        on_path: &|_| false, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[], settings: &[],
     };
     let rule = Rule::new("names", Engine::AstGrep, "names.yml");
     let hits = resolve_ast_grep(&AST_GREP, &rule, folder, &host, "id: names\nlanguage: Python\n", "cfg.json").unwrap();

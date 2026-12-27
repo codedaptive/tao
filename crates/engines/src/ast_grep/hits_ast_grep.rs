@@ -13,7 +13,7 @@ use std::path::Path;
 pub(crate) fn hits_ast_grep(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -> Result<Vec<Hit>, Stop> {
     super::sgconfig_refusal(folder, host.ports.files)?;
     let check = &rule.check;
-    let text = rule_yaml_text(rule, folder, host.ports.files).map_err(failed)?;
+    let text = rule_yaml_text(rule, folder, host.ports.files, host.settings).map_err(failed)?;
     if let Some(config) = split_resolve_param(&rule.params, check).map_err(failed)? {
         let filled = fill_params(&text, &serde_json::Map::new()).map_err(|err| failed(param_why(err, check)))?;
         return resolve_ast_grep(entry, rule, folder, host, &filled, &config);
@@ -22,7 +22,7 @@ pub(crate) fn hits_ast_grep(entry: &Entry, rule: &Rule, folder: &Path, host: &Ho
     if let Some(mode) = mode {
         return count_ast_grep(entry, rule, folder, host, &filled, &mode);
     }
-    let paths = ast_grep_files(&filled, rule, folder, host.only, host.ports)?;
+    let paths = ast_grep_files(&filled, rule, folder, host.only, host.ports, host.settings)?;
     let temp = TempFile::write(host.ports.files, "ast-grep", "yml", &filled)
         .map_err(|err| failed(format!("cannot write the filled ast-grep rule {check}: {err}")))?;
     let cmd = entry_cmd(entry, temp.path.as_os_str(), &[], None, folder, host.ports);

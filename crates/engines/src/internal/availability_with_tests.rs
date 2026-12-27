@@ -52,7 +52,11 @@ fn availability_with_rows() {
             runs.set(runs.get() + 1);
             Ok(Output { code, stdout: stdout.as_bytes().to_vec(), stderr: vec![] })
         };
-        let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| found, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
+        let host = Host {
+            ports: crate::fake_ports::fake_ports(),
+            run: &run, on_path: &|_| found, raw_chars: &Cell::new(None),
+            skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[], settings: &[],
+        };
         let got = availability_with(engine, None, Path::new(FOLDER), &host, engine_version);
         if got != expected || runs.get() != probes {
             wrong.push(format!("{name}: got {got:?} after {} runs", runs.get()));
@@ -71,7 +75,11 @@ fn availability_and_a_check_agree_on_missing_json1() {
         seen.borrow_mut().push(cmd.args.clone());
         Ok(Output { code: Some(0), stdout: b"version: 0.6.0\n".to_vec(), stderr: vec![] })
     };
-    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
+    let host = Host {
+        ports: crate::fake_ports::fake_ports(),
+        run: &run, on_path: &|_| true, raw_chars: &Cell::new(None),
+        skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[], settings: &[],
+    };
     let folder = Path::new(FOLDER);
     let versions = engine_versions(&file, Some(folder), &host, engine_version);
     let check = engine_hits_with(&file.rules[0], Ok(folder), &host, &versions, &|_| Ok(vec!["src/a.sh".into()]));
@@ -94,7 +102,11 @@ fn availability_and_a_check_agree_on_runnable_versions() {
             let stdout: &[u8] = if cmd.args.iter().any(|arg| arg == "--version") { version.as_bytes() } else { b"[]" };
             Ok(Output { code: Some(0), stdout: stdout.to_vec(), stderr: vec![] })
         };
-        let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
+        let host = Host {
+            ports: crate::fake_ports::fake_ports(),
+            run: &run, on_path: &|_| true, raw_chars: &Cell::new(None),
+            skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[], settings: &[],
+        };
         let folder = Path::new(FOLDER);
         let versions = engine_versions(&file, Some(folder), &host, engine_version);
         let merge = RuffMerge { texts: vec![], unreadable: vec![],
@@ -129,7 +141,7 @@ fn line_refs_availability_requires_ripgrep() {
     let host = Host {
         ports: crate::fake_ports::fake_ports(),
         run: &|_| panic!("unexpected run"), on_path: &|program| program == "git", raw_chars: &Cell::new(None),
-        skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[],
+        skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[], settings: &[],
     };
     let got = availability_with(rule.engine, Some(rule), folder, &host, |_, _, _| Some("2.45.0".into()));
     assert_eq!(got, Availability::NotAvailable { why: "rg not found on PATH".into() });
@@ -149,7 +161,7 @@ fn a_missing_program_prevents_the_rule_version_probe() {
     let host = Host {
         ports: crate::fake_ports::fake_ports(),
         run: &|_| panic!("unexpected run"), on_path: &|_| false, raw_chars: &Cell::new(None),
-        skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[],
+        skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[], settings: &[],
     };
     let got = availability_with(rule.engine, Some(&rule), Path::new("."), &host, |_, _, _| panic!("unexpected probe"));
     assert_eq!(got, Availability::NotAvailable { why: "ruff not found on PATH".into() });
@@ -180,7 +192,11 @@ fn rule_availability_and_check_agree() {
             };
             Ok(Output { code: Some(0), stdout: stdout.as_bytes().to_vec(), stderr: vec![] })
         };
-        let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &|_| true, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
+        let host = Host {
+            ports: crate::fake_ports::fake_ports(),
+            run: &run, on_path: &|_| true, raw_chars: &Cell::new(None),
+            skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[], settings: &[],
+        };
         let versions = engine_versions(&file, Some(folder), &host, engine_version);
         let verdict = availability_with(rule.engine, Some(rule), folder, &host, engine_version);
         let result = engine_hits_with(rule, Ok(folder), &host, &versions, &|_| Ok(vec!["src/a.sh".into()]));

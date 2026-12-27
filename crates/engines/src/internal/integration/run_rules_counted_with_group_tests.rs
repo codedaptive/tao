@@ -52,7 +52,11 @@ fn sharing_rules_make_one_counted_run_and_a_rule_between_them_keeps_its_own() {
         selects.borrow_mut().push(select);
         Ok(Output { code: Some(1), stdout: stdout.as_bytes().to_vec(), stderr: vec![] })
     };
-    let host = Host { ports: crate::disk_ports::disk_ports(), run: &run, on_path: &|program| program == "ruff", raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
+    let host = Host {
+        ports: crate::disk_ports::disk_ports(),
+        run: &run, on_path: &|program| program == "ruff", raw_chars: &Cell::new(None),
+        skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[], settings: &[],
+    };
     let got = run_rules_counted_with(&file, Path::new("/"), &[], &host, &[]);
     assert_eq!(selects.into_inner(), ["--select=E711,F401", "--select=E501"]);
     assert!(own_cwd.into_inner().is_some_and(|cwd| cwd.ends_with("no/such")));

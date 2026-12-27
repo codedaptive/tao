@@ -24,7 +24,10 @@ fn run_rule(text: &str, answer: impl Fn() -> Result<Output, ProcError>) -> (Resu
         answer()
     };
     let on_path = |_: &str| -> bool { panic!("swiftlint's run looks nothing up on PATH") };
-    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
+    let host = Host {
+        ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &Cell::new(None),
+        skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[], settings: &[],
+    };
     let got = run_plain(&SWIFTLINT, &file.rules[0], Path::new(DIR), &host);
     (got, seen.into_inner())
 }
@@ -41,7 +44,10 @@ fn run_counted(
     };
     let on_path = |_: &str| -> bool { panic!("swiftlint's run looks nothing up on PATH") };
     let raw_chars = Cell::new(None);
-    let host = Host { ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &raw_chars, skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[] };
+    let host = Host {
+        ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &raw_chars,
+        skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[], settings: &[],
+    };
     let got = run_plain(&SWIFTLINT, &file.rules[0], Path::new(DIR), &host);
     (got, raw_chars.get(), runs.get())
 }

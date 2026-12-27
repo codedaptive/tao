@@ -38,7 +38,7 @@ fn ripgrep_search_reads_each_batch_in_order() {
                 })
             },
             on_path: &|_| unreachable!(), raw_chars: &Cell::new(None), skipped: &Default::default(), uncertain: &Default::default(),
-            base: None, only: &[],
+            base: None, only: &[], settings: &[],
         };
         let result = ripgrep_search(&RIPGREP, "x", false, &files, Path::new("repo"), &host, &|out| {
             out.stdout.first().map(u8::to_ascii_uppercase).ok_or_else(|| ParseError { why: "empty".into() })

@@ -20,6 +20,7 @@ fn the_entry_refuses_to_run_without_the_merge() {
         uncertain: &Default::default(),
         base: None,
         only: &[],
+        settings: &[],
     };
     let stderr = "a ruff rule runs only under the merge with the project's ruff settings".into();
     assert_eq!((RUFF.run)(&RUFF, &file.rules[0], folder, &host), Err(Stop::Failed { code: None, stderr }));
