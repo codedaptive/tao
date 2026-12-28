@@ -2,6 +2,7 @@ mod added_in_folder;
 mod ast_grep_entry;
 mod ast_grep_files;
 mod rule_extensions;
+mod rule_extensions_at;
 mod rule_extensions_of;
 mod rule_extensions_keeps;
 mod ast_grep_listed;
@@ -15,6 +16,7 @@ mod count_mode;
 mod file_count;
 mod fill_count_rule;
 mod fill_params;
+mod has_dot_name;
 mod hits_ast_grep;
 mod param_why;
 mod parse_ast_grep;
@@ -43,10 +45,9 @@ mod sgconfig_refusal;
 mod ast_grep_entry_tests;
 #[cfg(test)]
 mod ast_grep_files_tests;
-#[cfg(test)]
-mod rule_extensions_of_tests;
-#[cfg(test)]
-mod rule_extensions_keeps_tests;
+#[cfg(test)] mod rule_extensions_at_tests;
+#[cfg(test)] mod rule_extensions_of_tests;
+#[cfg(test)] mod rule_extensions_keeps_tests;
 #[cfg(test)]
 mod ast_grep_listed_tests;
 #[cfg(test)]
@@ -57,6 +58,7 @@ mod ast_grep_source_files_tests;
 mod ast_grep_parse_error_tests;
 #[cfg(test)]
 mod count_file_tests;
+#[cfg(test)] mod has_dot_name_tests;
 #[cfg(test)]
 mod hits_ast_grep_tests;
 #[cfg(test)]
@@ -109,6 +111,7 @@ pub(crate) use added_in_folder::added_in_folder;
 pub use ast_grep_entry::AST_GREP;
 pub(crate) use ast_grep_files::ast_grep_files;
 pub(crate) use rule_extensions::RuleExtensions;
+pub(crate) use rule_extensions_at::rule_extensions_at;
 pub(crate) use ast_grep_listed::ast_grep_listed;
 pub(crate) use ast_grep_reads::ast_grep_reads;
 pub(crate) use ast_grep_source_files::ast_grep_source_files;
@@ -120,6 +123,7 @@ pub(crate) use count_mode::CountMode;
 pub(crate) use file_count::FileCount;
 pub(crate) use fill_count_rule::fill_count_rule;
 pub use fill_params::fill_params;
+pub(crate) use has_dot_name::has_dot_name;
 pub(crate) use hits_ast_grep::hits_ast_grep;
 pub(crate) use param_why::param_why;
 pub use parse_ast_grep::parse_ast_grep;

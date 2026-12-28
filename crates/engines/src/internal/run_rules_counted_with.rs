@@ -1,7 +1,11 @@
+use crate::absent_in_folder::absent_in_folder;
+use crate::absent_keep::absent_keep;
+use crate::absent_skipped::absent_skipped;
 use crate::engine_hits::engine_hits;
 use crate::files_in_folder::files_in_folder;
 use crate::flow_ready::flow_ready;
 use crate::host::Host;
+use crate::in_scope::in_scope;
 use crate::reads_at::ReadsAt;
 use crate::rule_folder_or_why::rule_folder_or_why;
 use crate::rule_reads::rule_reads;
@@ -37,9 +41,18 @@ pub(crate) fn run_rules_counted_with(
             env: &|name| host.ports.vars.get(name).and_then(|v| v.to_str()).map(String::from),
         })
     };
-    let runs = run_rules_listed(
+    let mut runs = run_rules_listed(
         file, folder.as_deref(), only, host, versions, files.as_ref().map(|files| files.as_deref()),
         scripts.as_ref().map(|s| s.as_deref()), &hits, &reads,
     );
+    if let (false, Ok(dir), Ok(Some(_))) = (only.is_empty(), folder.as_deref(), files) {
+        let absent = absent_in_folder(dir, host.ports).unwrap_or_default();
+        for (run, rule) in runs.iter_mut().zip(&file.rules) {
+            if absent.iter().any(|(path, _)| in_scope(rule, path, only)) {
+                let keep = absent_keep(rule, dir, host.ports.files, &file.refusal_overrides);
+                run.skipped.extend(absent_skipped(rule, &absent, only, &*keep));
+            }
+        }
+    }
     runs.into_iter().map(ruff_project_fixed).collect()
 }

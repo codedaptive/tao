@@ -44,6 +44,14 @@ Each function or method visible outside its own file, with one line per conditio
 - An unreadable document keeps every path — `rule_extensions_keeps_cases`, `rule_extensions_of_cases`.
 - The set is worked out once per call from the filled rule YAML, before any file is checked — `rule_extensions_of_cases`.
 
+## rule_extensions_at
+
+- A rule's extensions from its YAML; any failure keeps every file — `rule_extensions_at_cases`.
+
+## has_dot_name
+
+- A path with any dot-named part — `has_dot_name_cases`.
+
 ## ast_grep_listed
 
 - An sgconfig the run refuses gives no prediction, so the run's refusal stands — `ast_grep_listed_cases`.
@@ -351,6 +359,18 @@ Each function or method visible outside its own file, with one line per conditio
 
 - No rules give no runs or engines — `every_rule_is_findings_none`.
 - Each rule keeps its place with empty findings and files, no count and no probed version — `every_rule_is_findings_none`.
+
+## absent_skipped
+
+- Each skip-worktree or missing path under the paths and in the rule's scope that the engine's path test keeps gives one entry with the why for its state, in index order; a checked-out path, one outside the paths or scope, and a whole run give none — `absent_skipped_cases`.
+
+## absent_keep
+
+- ShellCheck keeps only shell extensions and never an extensionless path; ast-grep keeps its rule's extensions outside dot-named parts; every other engine keeps what its narrowed listing keeps — `absent_keep_cases`.
+
+## absent_in_folder
+
+- The tracked entries not checked out, relative to the folder, in index order with their state — `absent_in_folder_keeps_relative_paths_in_index_order`.
 
 ## availability_from
 
@@ -876,7 +896,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## git_listing
 
-- git's listing of the repository top is held in two halves, the checked-out tracked paths and the untracked paths, each taken once per memo and keyed by the top. `git_listing` gives tracked then untracked, and later calls answer from the memo — `git_listing_asks_git_once_per_memo`, `untracked_listed_asks_git_once_per_memo`.
+- git's listing of the repository top is held in two halves, every tracked entry with its state and the untracked paths, each taken once per memo and keyed by the top. `git_listing` gives the checked-out tracked paths then the untracked ones, and later calls answer from the memo — `git_listing_asks_git_once_per_memo`, `untracked_listed_asks_git_once_per_memo`, `tracked_listed_shares_all_states_with_git_listing`.
 - The untracked half read alone asks no tracked listing — `untracked_listed_asks_git_once_per_memo`.
 - A tracked listing git cannot give is stored and replayed, and the untracked half is not asked. An untracked listing git cannot give is stored and replayed, with git not asked again — `git_listing_asks_git_once_per_memo`, `untracked_listed_asks_git_once_per_memo`.
 - Each half's answer, a listing or a failure, is asked once per top, and another top is asked on its own — `asked_once_asks_once_per_top`.
@@ -886,6 +906,10 @@ Each function or method visible outside its own file, with one line per conditio
 - A failed untracked listing on a base run fails every rule alike with git asked once — `one_untracked_listing_per_base_command`.
 - The repo top is asked once per folder per memo; a failed top is remembered and replayed as the same Stop — `repo_top_asks_once_per_folder_per_memo`.
 - A multi-rule command asks the repo top once, the no-file pass and the run included — `one_listing_per_command`, `run_rules_listed_lists_git_once_per_command`.
+
+## tracked_listed
+
+- Every tracked entry and its state, one git call per memo shared with git_listing — `tracked_listed_shares_all_states_with_git_listing`.
 
 ## listed_in_folder
 
@@ -1102,7 +1126,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 - Without a listing all requested paths remain — `paths_given_cases`
 - Listed files and containing folders stay in request order — `paths_given_cases`
-- Missing files and prefix lookalikes drop out — `paths_given_cases`
+- Files not in the listing (deleted, skip-worktree or ignored) and prefix lookalikes are not given to the engine; on a narrowed run a tracked one is listed under skipped instead — `paths_given_cases`, `sparse_absent_tracked_file_is_skipped_mixed_and_alone`
 - Empty selections or empty known listings give no paths — `paths_given_cases`
 
 ## Pick::flag
@@ -1405,7 +1429,8 @@ Each function or method visible outside its own file, with one line per conditio
 - Never batched; a command line past 32,767 characters fails the rule before mypy runs, naming the limit — `run_mypy_refuses_an_oversized_file_list_before_launch`.
 - A module section in `mypy.ini` that sets `ignore_errors` to true fails the rule and names the setting — `config_ignore_errors_fails_the_rule`.
 - A config named by the rule is checked for suppressions even under a nonstandard filename — `run_mypy_config_failures`.
-- If the repository top cannot be resolved during config discovery, the rule folder's `mypy.ini` still governs the run — `run_mypy_config_failures`.
+- Config discovery resolves the repository top again after listing; if it cannot be resolved, only the rule folder is searched, so a `mypy.ini` above the rule folder does not govern the run — `run_mypy_config_search_stops_at_the_resolved_top`.
+- When the top resolves, a `mypy.ini` at the top governs a nested rule folder — `run_mypy_config_search_stops_at_the_resolved_top`.
 - An unreadable named config gives `Failed` naming the config without an exit code — `run_mypy_config_failures`.
 - An unreadable candidate config fails the rule before mypy runs — `run_mypy_unreadable_config_fails_before_launch`.
 - An unreadable explicit config two or more folders deep names the relative file in the failure with one separator per OS — `run_mypy_explicit_config_nested_unreadable`.
@@ -1463,6 +1488,8 @@ Each function or method visible outside its own file, with one line per conditio
 - Ruff uses merged settings and adjusts project findings — `ruff_settings_passed_rows`, `project_ignore_counts_only_with_project_rule`
 - A failed script listing leaves the script set unknown — `failed_script_listing_does_not_claim_no_files`.
 - A failed repository canonicalization falls back to the supplied top — `unresolved_top_keeps_the_absolute_rule_folder_usable`
+- On a narrowed run a tracked file under the paths that is not in the working tree is skipped once per rule that takes its path: git's skip-worktree gives "git marks it skip-worktree; no engine was given it", a missing file gives "tracked but not in the working tree; no engine was given it"; it is never given to an engine and the exit is unchanged — `sparse_absent_tracked_file_is_skipped_mixed_and_alone`
+- A rule whose only file under the paths is not in the working tree stays not applicable with that skipped entry; a rule that does not take the path, a whole run and a base run add none — `sparse_absent_tracked_file_is_skipped_mixed_and_alone`
 
 ## run_rules_listed
 
@@ -4915,6 +4942,10 @@ Each function or method visible outside its own file, with one line per conditio
 - Another interpreter excludes a shell extension through 256 bytes but not at 257 — `a_shell_extension_accepts_a_shell_shebang_or_no_shebang`.
 - Extensionless files require a supported shebang of at most 256 bytes — `an_extensionless_file_with_a_shell_shebang_is_kept`, `a_shebang_of_another_shell_is_dropped`, `extensionless_shebang_without_newline_is_listed_at_256_bytes_but_not_257`.
 - An unreadable head drops a file with or without a shell extension — `a_file_head_cannot_read_is_dropped`, `a_shell_extension_with_an_unreadable_head_is_dropped`.
+
+## is_shell_extension
+
+- Only sh, bash, ksh and dash, case-sensitive — `is_shell_extension_cases`.
 
 ## shellcheck_answered
 

@@ -3,6 +3,9 @@
 //! mod.rs declare.
 
 pub(crate) mod absent_at_base;
+pub(crate) mod absent_in_folder;
+pub(crate) mod absent_keep;
+pub(crate) mod absent_skipped;
 pub(crate) mod answered_chars;
 pub(crate) mod arg_units;
 pub(crate) mod asked_once;
@@ -158,6 +161,7 @@ pub(crate) mod swift_files;
 pub(crate) mod text_line_count;
 pub(crate) mod too_long;
 pub(crate) mod too_many_lines;
+pub(crate) mod top_or_folder;
 pub(crate) mod types;
 pub(crate) mod unavailable;
 pub(crate) mod under_only;
@@ -185,6 +189,12 @@ pub(crate) use path_batches::path_batches;
 
 #[cfg(test)]
 pub(crate) mod absent_at_base_tests;
+#[cfg(test)]
+pub(crate) mod absent_in_folder_tests;
+#[cfg(test)]
+pub(crate) mod absent_keep_tests;
+#[cfg(test)]
+pub(crate) mod absent_skipped_tests;
 #[cfg(test)]
 pub(crate) mod answered_chars_tests;
 #[cfg(test)]
@@ -419,6 +429,8 @@ pub(crate) mod stopped_tests;
 pub(crate) mod too_long_tests;
 #[cfg(test)]
 pub(crate) mod too_many_lines_tests;
+#[cfg(test)]
+pub(crate) mod top_or_folder_tests;
 #[cfg(test)]
 pub(crate) mod unavailable_tests;
 #[cfg(test)]

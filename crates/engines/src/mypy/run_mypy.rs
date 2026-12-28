@@ -7,7 +7,7 @@ use crate::held_or_why::held_or_why;
 use crate::host::Host;
 use crate::no_script::no_script;
 use crate::parse_failed::parse_failed;
-use crate::repo_top::repo_top;
+use crate::top_or_folder::top_or_folder;
 use crate::types::{Hit, Stop};
 use ports::Files;
 use rules::{RelPath, Rule};
@@ -24,7 +24,7 @@ pub(crate) fn run_mypy(entry: &Entry, rule: &Rule, folder: &Path, host: &Host) -
         Some(config) => Some(crate::joined_unless_rooted::joined_unless_rooted(folder, config)),
         None => mypy_config(
             folder,
-            &repo_top(folder, host.ports).unwrap_or_else(|_| folder.to_path_buf()),
+            &top_or_folder(folder, host.ports),
             &|path| held_or_why(path, host.ports.files),
         )
         .map_err(failed)?,

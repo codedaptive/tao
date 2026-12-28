@@ -412,3 +412,48 @@ fn base_run_lists_only_base_files_under_the_path() {
     assert_eq!(hits[0].path, RelPath::new("inside/a.py"));
     assert_eq!(result.runs[0].files, Some(vec![RelPath::new("inside/a.py"), RelPath::new("inside/b.py")]));
 }
+
+#[test]
+fn sparse_absent_tracked_file_is_skipped_mixed_and_alone() {
+    let repo = Repo::new("sparse-absent");
+    assert_eq!(availability_in(Engine::Ruff, &repo.0, disk_ports::disk_ports()), Availability::Available);
+    git::git(&repo.0, &["config", "user.email", "fixture@example.invalid"], b"");
+    git::git(&repo.0, &["config", "user.name", "Fixture"], b"");
+    repo.write("src/in/example.py", "value = None\nif value is None:\n    pass\n");
+    repo.write("src/in/gone.py", "value = None\nif value == None:\n    pass\n");
+    repo.write("other/example.py", "value = None\nif value == None:\n    pass\n");
+    repo.write(".gitignore", "other/ignored.py\n");
+    git::git(&repo.0, &["add", "."], b"");
+    git::git(&repo.0, &["commit", "-qm", "base"], b"");
+    let base = String::from_utf8(git::git(&repo.0, &["rev-parse", "HEAD"], b"")).unwrap();
+    git::git(&repo.0, &["sparse-checkout", "init", "--cone"], b"");
+    git::git(&repo.0, &["sparse-checkout", "set", "src/in"], b"");
+    assert!(!repo.0.join("other/example.py").exists());
+    fs::remove_file(repo.0.join("src/in/gone.py")).unwrap();
+    repo.write("other/ignored.py", "value = None\nif value == None:\n    pass\n");
+    let file = repo.rule("ruff", "E711", "");
+    let entry = |path: &str, why: &str| engines::Skipped {
+        rule: "test".into(), engine: Engine::Ruff, path: RelPath::new(path), why: why.into(),
+    };
+    let sparse = entry("other/example.py", "git marks it skip-worktree; no engine was given it");
+    let missing = entry("src/in/gone.py", "tracked but not in the working tree; no engine was given it");
+    let only = [RelPath::new("other/example.py")];
+    let mixed = run(&file, &repo.0, &[RelPath::new("src/in/example.py"), RelPath::new("src/in/gone.py"), only[0].clone()]);
+    assert!(findings(&mixed).is_empty());
+    assert_eq!(mixed.skipped, vec![sparse.clone(), missing]);
+    assert_eq!(mixed.files, Some(vec![RelPath::new("src/in/example.py")]));
+    let alone = run(&file, &repo.0, &only);
+    assert_eq!(alone.skipped, vec![sparse.clone()]);
+    assert_eq!(alone.no_files.as_deref(), Some("no file of the rule under the paths given"));
+    assert_eq!(alone.outcome, RuleOutcome::Findings(vec![]));
+    let scoped = run(&repo.rule("ruff", "E711", "paths = [\"src/**\"]\n"), &repo.0, &only);
+    assert!(scoped.skipped.is_empty());
+    assert_eq!(scoped.no_files.as_deref(), Some("no file of the rule under the paths given"));
+    assert!(run(&file, &repo.0, &[]).skipped.is_empty());
+    let head = run_rules_versioned_at(&file, &repo.0, &only, Some(base.trim()), cargo_isolated::cargo_isolated(disk_ports::disk_ports(), &repo.0));
+    assert_eq!(head.runs.len(), 1);
+    assert_eq!(head.runs[0].skipped, vec![sparse]);
+    let at_base = run_rules_at_base(&file, &repo.0, &only, base.trim(), &["test".to_string()], disk_ports::disk_ports(), &mut Vec::new());
+    assert_eq!(at_base.runs.len(), 1);
+    assert!(at_base.runs.iter().all(|run| run.skipped.is_empty()));
+}

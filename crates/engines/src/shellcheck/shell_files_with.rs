@@ -1,7 +1,5 @@
-use super::{is_shell_shebang, shebang_line};
+use super::{is_shell_extension, is_shell_shebang, shebang_line};
 use std::path::{Path, PathBuf};
-
-const SHELL_EXTENSIONS: [&str; 4] = ["sh", "bash", "ksh", "dash"];
 
 pub(crate) fn shell_files_with(
     folder: &Path,
@@ -19,7 +17,7 @@ pub(crate) fn shell_files_with(
                 return None;
             }
             let shell_extension = match relative.extension() {
-                Some(ext) if SHELL_EXTENSIONS.iter().any(|shell| ext == *shell) => true,
+                Some(ext) if is_shell_extension(ext) => true,
                 Some(_) => return None,
                 None => false,
             };

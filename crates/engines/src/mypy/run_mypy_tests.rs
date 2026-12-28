@@ -7,9 +7,10 @@ use crate::fake_top::FAKE_TOP;
 use crate::host::Host;
 use crate::types::Stop;
 use crate::EnginePorts;
-use ports::FileError;
+use ports::{Cmd, FileError, Output};
 use ports_fakes::{FakeFiles, FilesOp};
 use rules::{Engine, Rule};
+use std::cell::RefCell;
 use std::path::Path;
 
 #[test]
@@ -21,8 +22,6 @@ fn run_mypy_config_failures() {
     for (config, files, name, token) in [
         (Some("own.ini"), source().with_file(folder.join("own.ini"), suppressed), "own.ini", "ignore_errors"),
         (Some("missing.ini"), source(), "missing.ini", "cannot be read"),
-        (None, source().with_file(folder.join("mypy.ini"), suppressed)
-            .with_failing_call(FilesOp::ResolveDir, 2, FileError::NotFound), "mypy.ini", "ignore_errors"),
     ] {
         let mut rule = Rule::new("types", Engine::Mypy, "assignment");
         rule.config = config.map(String::from);
@@ -31,6 +30,44 @@ fn run_mypy_config_failures() {
             let result = run_mypy(&MYPY, &rule, folder, host);
             assert!(matches!(&result, Err(Stop::Failed { code: None, stderr })
                 if stderr.contains(name) && stderr.contains(token)), "{name}: {result:?}");
+        });
+    }
+}
+
+#[test]
+fn run_mypy_config_search_stops_at_the_resolved_top() {
+    let top = Path::new(FAKE_TOP);
+    let folder = top.join("pkg");
+    let repo = fake_copy(&["pkg/a.py"]);
+    let files = || FakeFiles::new()
+        .with_file(folder.join("a.py"), "")
+        .with_file(top.join("mypy.ini"), "[mypy]\nignore_errors = True\n");
+    let rule = Rule::new("types", Engine::Mypy, "assignment");
+    for (label, files, top_resolves) in [
+        ("top resolves", files(), true),
+        ("top unresolved after listing", files().with_failing_call(FilesOp::ResolveDir, 2, FileError::NotFound), false),
+    ] {
+        let ports = EnginePorts { repo: &repo, files: &files, ..fake_ports() };
+        let launched = RefCell::new(Vec::new());
+        let run = |cmd: &Cmd| {
+            launched.borrow_mut().push(cmd.args.clone());
+            Ok(Output { code: Some(0), stdout: vec![], stderr: vec![] })
+        };
+        check_host(ports, None, |host| {
+            let host = Host { run: &run, ..*host };
+            let result = run_mypy(&MYPY, &rule, &folder, &host);
+            if top_resolves {
+                assert!(matches!(&result, Err(Stop::Failed { code: None, stderr })
+                    if stderr.contains("mypy.ini") && stderr.contains("ignore_errors")), "{label}: {result:?}");
+                assert!(launched.borrow().is_empty(), "{label}: mypy launched");
+            } else {
+                assert_eq!(result, Ok(vec![]), "{label}");
+                let launched = launched.borrow();
+                assert_eq!(launched.len(), 1, "{label}");
+                let config: Vec<_> = launched[0].iter().filter_map(|arg| arg.to_str())
+                    .filter(|arg| arg.starts_with("--config-file=")).collect();
+                assert_eq!(config, vec!["--config-file="], "{label}");
+            }
         });
     }
 }

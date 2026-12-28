@@ -4,9 +4,8 @@ use crate::entry::Entry;
 use crate::host::Host;
 use crate::no_script::no_script;
 use crate::parse_failed::parse_failed;
-use crate::repo_top::repo_top;
-use crate::resolved_top::resolved_top;
 use crate::source_files::source_files;
+use crate::top_or_folder::top_or_folder;
 use crate::types::{Hit, Stop};
 use crate::under_only::under_only;
 use crate::with_paths::with_paths;
@@ -22,9 +21,7 @@ pub(crate) fn run_sqlfluff(entry: &Entry, rule: &Rule, folder: &Path, host: &Hos
         files.into_iter().filter(|file| rule.applies(&RelPath::from_path(file))).collect(),
         host.only,
     )?;
-    let home = repo_top(folder, host.ports)
-        .and_then(|top| resolved_top(&top, host.ports.files))
-        .unwrap_or_else(|_| folder.to_path_buf());
+    let home = top_or_folder(folder, host.ports);
     let cmd = sqlfluff_cmd(entry, &rule.check, rule.config.as_deref(), folder, &home, host.ports);
     let paths: Vec<_> = kept.into_iter().map(PathBuf::into_os_string).collect();
     let batches = check_batched(&paths, &|_, batch| with_paths(&cmd, batch), host, rule, &|batch, out| {
