@@ -110,8 +110,8 @@ fn counted_runs_keep_order_outcomes_and_distinguish_empty_from_not_run() {
         .with_files(vec![]).with_reads(vec![]),
         RuleRun::new(
             "slop".into(),
-            Engine::Tessera,
-            RuleOutcome::NotAvailable { rule: "slop".into(), engine: Engine::Tessera, why: format!("no adapter for {} in this build", Engine::Tessera.name()) },
+            Engine::Ting,
+            RuleOutcome::NotAvailable { rule: "slop".into(), engine: Engine::Ting, why: format!("no adapter for {} in this build", Engine::Ting.name()) },
             None,
         )
         .with_cause(NotAvailableCause::Other)

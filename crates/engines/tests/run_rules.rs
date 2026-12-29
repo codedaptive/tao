@@ -165,8 +165,8 @@ fn run_rules_reports_ordered_findings_and_filters_to_one_file() {
         assert_eq!(hit.owner.as_deref(), Some(owner));
     }
     assert_eq!(*outcome(&outcomes, "tessera-slop"), RuleOutcome::NotAvailable {
-        rule: "tessera-slop".into(), engine: Engine::Tessera,
-        why: format!("no adapter for {} in this build", Engine::Tessera.name()),
+        rule: "tessera-slop".into(), engine: Engine::Ting,
+        why: format!("no adapter for {} in this build", Engine::Ting.name()),
     });
     assert_eq!(filtered.iter().map(|(id, _)| id.as_str()).collect::<Vec<_>>(), ids);
     for id in ["rust-bool", "swift-cast", "js-names"].into_iter().filter(|id| runs_here(id)) {

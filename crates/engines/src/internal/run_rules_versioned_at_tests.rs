@@ -31,10 +31,10 @@ fn no_base_and_a_base_give_the_same_check_on_rules_that_do_not_read_the_base() {
     };
     let want = CheckedRules {
         runs: vec![
-            not_available("slop", Engine::Tessera, &format!("no adapter for {} in this build", Engine::Tessera.name())),
+            not_available("slop", Engine::Ting, &format!("no adapter for {} in this build", Engine::Ting.name())),
         ],
         engines: vec![
-            EngineVersion { engine: Engine::Tessera, version: None },
+            EngineVersion { engine: Engine::Ting, version: None },
         ],
     };
     for base in [None, Some("abc123")] {

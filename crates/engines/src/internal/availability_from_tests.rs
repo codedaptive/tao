@@ -1,7 +1,4 @@
 // codechi:test zut
-//! ZUT for availability_from.rs: engine program lookups, including both Clippy programs and ShellCheck, exact absence
-//! reasons, the Node engines' `node`, and Tessera never available, from `availability_from`.
-
 use crate::availability_from::availability_from;
 use crate::types::Availability;
 use rules::Engine;
@@ -38,9 +35,9 @@ fn node_engines_name_node_or_their_program() {
 
 #[test]
 fn tessera_is_not_available_whatever_is_on_path() {
-    let why = not_available(&format!("no adapter for {} in this build", Engine::Tessera.name()));
-    assert_eq!(availability_from(Engine::Tessera, None, |_| false, crate::fake_ports::fake_ports()), why);
-    assert_eq!(availability_from(Engine::Tessera, None, |_| true, crate::fake_ports::fake_ports()), why);
+    let why = not_available(&format!("no adapter for {} in this build", Engine::Ting.name()));
+    assert_eq!(availability_from(Engine::Ting, None, |_| false, crate::fake_ports::fake_ports()), why);
+    assert_eq!(availability_from(Engine::Ting, None, |_| true, crate::fake_ports::fake_ports()), why);
 }
 
 #[test]

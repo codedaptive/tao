@@ -7,7 +7,7 @@ const ENGINES: [(Engine, &str); 31] = [
     (Engine::SwiftLint, "swiftlint"),
     (Engine::Ruff, "ruff"),
     (Engine::AstGrep, "ast-grep"),
-    (Engine::Tessera, Engine::Tessera.name()),
+    (Engine::Ting, Engine::Ting.name()),
     (Engine::ShellCheck, "shellcheck"),
     (Engine::Git, "git"),
     (Engine::Pylint, "pylint"),
