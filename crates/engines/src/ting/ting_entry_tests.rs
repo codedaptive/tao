@@ -9,8 +9,8 @@ use std::path::{Path, PathBuf};
 
 #[test]
 fn the_entry_is_never_available_needs_nothing_and_reads_no_version() {
-    assert_eq!((TING.name, TING.engine, TING.program), (Engine::Tessera.name(), Engine::Tessera, "ts"));
-    assert_eq!(TING.never, Some(format!("no adapter for {} in this build", Engine::Tessera.name()).as_str()));
+    assert_eq!((TING.name, TING.engine, TING.program), (Engine::Ting.name(), Engine::Ting, "ts"));
+    assert_eq!(TING.never, Some(format!("no adapter for {} in this build", Engine::Ting.name()).as_str()));
     assert!(TING.needs.is_empty());
     assert!(TING.version.is_none());
 }
@@ -31,5 +31,5 @@ fn runs_ts_slop_json_in_the_folder_and_nothing_else() {
 fn the_reader_says_tessera_has_none() {
     let out = Output { code: Some(0), stdout: b"[]".to_vec(), stderr: Vec::new() };
     let got = (TING.read)(&out, "slop", Path::new("/w"), Path::new("/w"));
-    assert_eq!(got, Err(ParseError { why: format!("{} has no reader", Engine::Tessera.name()) }));
+    assert_eq!(got, Err(ParseError { why: format!("{} has no reader", Engine::Ting.name()) }));
 }

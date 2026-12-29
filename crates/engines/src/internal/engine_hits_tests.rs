@@ -63,7 +63,7 @@ fn an_unresolved_folder_leaves_absent_engines_and_tessera_not_available() {
     assert_eq!(hits_without_folder("swiftlint", "force_cast", false), not_on_path("swiftlint"));
     assert_eq!(
         hits_without_folder("ting", "slop", true),
-        not_available(&format!("no adapter for {} in this build", Engine::Tessera.name()))
+        not_available(&format!("no adapter for {} in this build", Engine::Ting.name()))
     );
 }
 
@@ -95,7 +95,7 @@ fn an_absent_engine_is_not_on_path_naming_unavailables_program_and_nothing_runs(
 #[test]
 fn tessera_is_not_available_even_with_everything_on_path_and_runs_nothing() {
     let (got, ran) = hits_of("ting", "slop", true);
-    assert_eq!(got, not_available(&format!("no adapter for {} in this build", Engine::Tessera.name())));
+    assert_eq!(got, not_available(&format!("no adapter for {} in this build", Engine::Ting.name())));
     assert!(ran.is_empty(), "ran {ran:?}");
 }
 

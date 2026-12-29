@@ -5,8 +5,8 @@ use crate::ParseError;
 use rules::Engine;
 
 pub static TING: Entry = Entry {
-    name: Engine::Tessera.name(),
-    engine: Engine::Tessera,
+    name: Engine::Ting.name(),
+    engine: Engine::Ting,
     program: "ts",
     needs: &[],
     never: Some(NO_ADAPTER),
@@ -23,6 +23,6 @@ pub static TING: Entry = Entry {
     refuse: |_| None,
     rule_alias: crate::entry::no_alias,
     unknown: |_, _| None,
-    read: |_, _, _, _| Err(ParseError { why: format!("{} has no reader", Engine::Tessera.name()) }),
+    read: |_, _, _, _| Err(ParseError { why: format!("{} has no reader", Engine::Ting.name()) }),
     run: hits_ting,
 };

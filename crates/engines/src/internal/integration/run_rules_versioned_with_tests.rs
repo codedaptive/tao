@@ -90,11 +90,11 @@ fn versions_are_probed_once_uncounted_and_name_the_too_old_check() {
             .with_files(vec![]).with_reads(vec![]),
             RuleRun::new(
                 "slop".into(),
-                Engine::Tessera,
+                Engine::Ting,
                 RuleOutcome::NotAvailable {
                     rule: "slop".into(),
-                    engine: Engine::Tessera,
-                    why: crate::entry_of(Engine::Tessera).never.unwrap().into(),
+                    engine: Engine::Ting,
+                    why: crate::entry_of(Engine::Ting).never.unwrap().into(),
                 },
                 None,
             )
@@ -103,7 +103,7 @@ fn versions_are_probed_once_uncounted_and_name_the_too_old_check() {
         ],
         engines: vec![
             EngineVersion { engine: Engine::Ruff, version: Some("0.17.9".into()) },
-            EngineVersion { engine: Engine::Tessera, version: None },
+            EngineVersion { engine: Engine::Ting, version: None },
         ],
     });
     assert_eq!(probes.into_inner(), 1);
@@ -122,7 +122,7 @@ fn an_unresolved_folder_probes_nothing_and_fails_the_runs() {
     let got = run_rules_versioned_with(&file, Path::new("/"), &[], &host, engine_version);
     assert_eq!(got.engines, vec![
         EngineVersion { engine: Engine::Ruff, version: None },
-        EngineVersion { engine: Engine::Tessera, version: None },
+        EngineVersion { engine: Engine::Ting, version: None },
     ]);
     assert!(matches!(got.runs[0].outcome, RuleOutcome::Failed { code: None, .. }), "{:?}", got.runs[0]);
 }

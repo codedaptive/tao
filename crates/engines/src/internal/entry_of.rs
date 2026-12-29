@@ -38,7 +38,7 @@ pub fn entry_of(engine: Engine) -> &'static Entry {
         Engine::SwiftLint => &SWIFTLINT,
         Engine::Ruff => &RUFF,
         Engine::AstGrep => &AST_GREP,
-        Engine::Tessera => &TING,
+        Engine::Ting => &TING,
         Engine::ShellCheck => &SHELLCHECK,
         Engine::Git => &GIT,
         Engine::Pylint => &PYLINT,

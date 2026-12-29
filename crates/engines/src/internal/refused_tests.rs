@@ -15,7 +15,7 @@ fn rule(engine: &str, check: &str, extra: &str) -> Rule {
 #[test]
 fn a_refused_check_or_param_is_failed_with_its_flows_stderr_and_any_other_rule_is_not_refused() {
     let abs_refused = format!("ast-grep rule {ABS} is an absolute path: a check names a file inside the rule file's folder (override: ast_grep_rule_outside_folder)");
-    let name = Engine::Tessera.name();
+    let name = Engine::Ting.name();
     let tessera_refused = format!("{name} param a: a {name} rule takes no params");
     let cases: [(&str, &str, &str, Option<&str>); 38] = [
         ("ripgrep", "needle", "params = { ignore_case = \"yes\" }", Some("ripgrep param ignore_case: must be a boolean")),
@@ -152,7 +152,7 @@ fn config_is_refused_for_exactly_the_engines_that_take_none() {
         (Engine::CargoMetadata, "cargo-metadata takes no config file; remove config from rule r"),
         (Engine::SwiftPackage, "swift-package takes no config file; remove config from rule r"),
         (Engine::Ripgrep, "ripgrep takes no config file; remove config from rule r"),
-        (Engine::Tessera, "ting takes no config file; remove config from rule r"),
+        (Engine::Ting, "ting takes no config file; remove config from rule r"),
     ];
     let mut wrong = Vec::new();
     for (engine, _) in cases {

@@ -379,7 +379,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Node engines need their own program before node — `node_engines_name_node_or_their_program`.
 - Cargo alone does not supply cargo-clippy — `clippy_with_cargo_but_no_cargo_clippy_is_not_available`.
 - Clippy needs cargo-clippy then clippy-driver — `clippy_without_driver_is_not_available`, `clippy_looks_up_both_programs_in_order_when_present`.
-- Tessera keeps its no-adapter reason regardless of PATH — `tessera_is_not_available_whatever_is_on_path`.
+- Ting keeps its no-adapter reason regardless of PATH — `tessera_is_not_available_whatever_is_on_path`.
 
 ## availability_in
 
@@ -571,7 +571,7 @@ Each function or method visible outside its own file, with one line per conditio
 - A folder error stops an otherwise available engine — `an_unresolved_folder_fails_an_available_engine`.
 - Unavailability takes precedence over the folder error — `an_unresolved_folder_leaves_absent_engines_and_tessera_not_available`.
 - Missing programs stop before execution — `an_absent_engine_is_not_on_path_naming_unavailables_program_and_nothing_runs`.
-- Tessera never runs even with programs present — `tessera_is_not_available_even_with_everything_on_path_and_runs_nothing`.
+- Ting never runs even with programs present — `tessera_is_not_available_even_with_everything_on_path_and_runs_nothing`.
 - ShellCheck uses the repository script listing — `shellcheck_entry_reports_sc2086_finding_and_missing_program`.
 - Adapter failures propagate — `ruff_and_swiftlint_go_to_their_flows`, `clippy_goes_to_its_adapter_which_finds_no_cargo_toml`, `ast_grep_goes_to_its_adapter_which_cannot_read_the_rule_yaml`.
 
@@ -1642,7 +1642,7 @@ Each function or method visible outside its own file, with one line per conditio
 - Repository and embedded rules cannot share a check — `ast_grep_repository_rule_and_set_rule_with_the_same_check_do_not_share_either_way`
 - Embedded text must agree — `ast_grep_set_rules_with_the_same_check_and_text_share`, `ast_grep_set_rules_with_the_same_check_and_different_texts_do_not_share`
 - Markdownlint scope differences allow sharing — `markdownlint_rules_share_whatever_their_scope`
-- ShellCheck, Git and Tessera never share — `shellcheck_never_shares_even_with_the_same_check_config_and_params`, `git_never_shares_even_with_the_same_check_and_params`, `tessera_never_shares`
+- ShellCheck, Git and Ting never share — `shellcheck_never_shares_even_with_the_same_check_config_and_params`, `git_never_shares_even_with_the_same_check_and_params`, `tessera_never_shares`
 - Engines without a sharing policy run separately — `an_engine_with_no_arm_of_its_own_never_shares`
 
 ## skipped_from
@@ -1712,7 +1712,7 @@ Each function or method visible outside its own file, with one line per conditio
 
 ## unknown_rule_run
 
-- Unknown ids fail on Tessera with no code, count or checked files — `an_unknown_id_is_failed_on_tessera`
+- Unknown ids fail on Ting with no code, count or checked files — `an_unknown_id_is_failed_on_tessera`
 
 ## unrun
 

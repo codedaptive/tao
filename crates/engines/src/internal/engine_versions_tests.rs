@@ -74,7 +74,7 @@ fn each_engine_once_in_first_appearance_order_with_one_probe_each() {
     assert_eq!(engine_versions(&file(), Some(Path::new(FOLDER)), &host, engine_version), vec![
         version(Engine::Ruff, Some("0.17.4")),
         version(Engine::SwiftLint, Some("0.59.1")),
-        version(Engine::Tessera, None),
+        version(Engine::Ting, None),
     ]);
     assert_eq!(seen.take(), vec!["ruff", "swiftlint"]);
 }
@@ -91,7 +91,7 @@ fn an_absent_engine_and_tessera_are_none_with_no_probe_run() {
     assert_eq!(engine_versions(&file(), Some(Path::new(FOLDER)), &host, engine_version), vec![
         version(Engine::Ruff, Some("0.17.4")),
         version(Engine::SwiftLint, None),
-        version(Engine::Tessera, None),
+        version(Engine::Ting, None),
     ]);
     assert_eq!(seen.take(), vec!["ruff"]);
 }
@@ -108,7 +108,7 @@ fn an_unresolved_folder_gives_every_engine_none_with_no_probe_run() {
     assert_eq!(engine_versions(&file(), None, &host, engine_version), vec![
         version(Engine::Ruff, None),
         version(Engine::SwiftLint, None),
-        version(Engine::Tessera, None),
+        version(Engine::Ting, None),
     ]);
     assert!(seen.take().is_empty());
 }
@@ -129,7 +129,7 @@ fn a_probe_that_fails_gives_none_for_its_engine_only() {
     assert_eq!(engine_versions(&file(), Some(Path::new(FOLDER)), &host, engine_version), vec![
         version(Engine::Ruff, None),
         version(Engine::SwiftLint, Some("0.59.1")),
-        version(Engine::Tessera, None),
+        version(Engine::Ting, None),
     ]);
 }
 

@@ -28,7 +28,7 @@ pub(crate) fn shares_with(a: &Rule, b: &Rule) -> bool {
         Engine::Markdownlint => true,
         Engine::ShellCheck => false,
         Engine::Git => false,
-        Engine::Tessera => false,
+        Engine::Ting => false,
         _ => false,
     }
 }

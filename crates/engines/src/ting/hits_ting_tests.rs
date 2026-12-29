@@ -18,5 +18,5 @@ fn a_tessera_rule_is_not_available_and_touches_no_program() {
         ports: crate::fake_ports::fake_ports(), run: &run, on_path: &on_path, raw_chars: &Cell::new(None),
         skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[], settings: &[],
     });
-    assert_eq!(got, Err(Stop::NotAvailable { why: format!("no adapter for {} in this build", Engine::Tessera.name()) }));
+    assert_eq!(got, Err(Stop::NotAvailable { why: format!("no adapter for {} in this build", Engine::Ting.name()) }));
 }

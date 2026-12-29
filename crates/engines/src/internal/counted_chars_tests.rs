@@ -19,7 +19,7 @@ fn counted_chars_by_engine_and_command() {
     for (engine, id, arg, check, code, stdout, stderr, expected) in [
         (SwiftLint, "s", "", "s", 1, "né", "→", 3),
         (AstGrep, "a", "", "a", 1, "ast", "!", 4),
-        (Tessera, "t", "", "t", 1, "tess", "!", 5),
+        (Ting, "t", "", "t", 1, "tess", "!", 5),
         (GolangciLint, "g", "", "g", 1, "go", "!!", 4),
         (Pylint, "p", "", "p", 1, "pylint", "!", 7),
         (ClangTidy, "c", "", "c", 1, "clang", "!", 6),

@@ -6,7 +6,7 @@ use rules::Engine;
 fn unreadable_warning_rows() {
     for (engine, want) in [
         (Engine::Ruff, Some("cctao: warning: cannot read ruff's version; its findings may differ")),
-        (Engine::Tessera, None),
+        (Engine::Ting, None),
     ] {
         assert_eq!(unreadable_warning(engine).as_deref(), want, "{engine:?}");
     }

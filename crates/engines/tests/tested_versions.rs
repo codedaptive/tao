@@ -12,7 +12,7 @@ const ENGINES: [Engine; 31] = [
     Engine::SwiftLint,
     Engine::Ruff,
     Engine::AstGrep,
-    Engine::Tessera,
+    Engine::Ting,
     Engine::ShellCheck,
     Engine::Git,
     Engine::Pylint,
@@ -74,12 +74,12 @@ fn every_engine_with_tested_lines_is_available() {
     {
         let entry = entry_of(engine);
         match availability_in(engine, &folder_path, disk_ports::disk_ports()) {
-            Availability::NotAvailable { why } if engine == Engine::Tessera => {
+            Availability::NotAvailable { why } if engine == Engine::Ting => {
                 if entry.never != Some(why.as_str()) || !entry.lines.is_empty() {
                     failures.push(format!("{}: {why} (lines: {:?})", entry.name, entry.lines));
                 }
             }
-            Availability::Available if engine != Engine::Tessera => {}
+            Availability::Available if engine != Engine::Ting => {}
             result => failures.push(format!("{}: {result:?}", entry.name)),
         }
     }
@@ -91,7 +91,7 @@ fn tested_lines_have_the_required_parts() {
     let mut failures = Vec::new();
     for engine in ENGINES {
         let entry = entry_of(engine);
-        if engine == Engine::Tessera {
+        if engine == Engine::Ting {
             if !entry.lines.is_empty() {
                 failures.push(format!("{}: {:?}", entry.name, entry.lines));
             }

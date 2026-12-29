@@ -1,10 +1,4 @@
 // codechi:test zit
-//! ZIT for `run_rules_counted_with`, with each of its rule runs read as (rule, outcome):
-//! outcomes in rule-file order over mixed engines, findings filled and cut, absent and Tessera rules not available,
-//! garbage output failed, a rule marked `only_with_base` not available without a base, and an unresolvable folder.
-//! Integration, not unit: each test makes and removes a real canonical temp folder for the rule file's repository. The
-//! host is a fake and no engine runs; ruff's output is hand-built.
-
 use crate::host::Host;
 use crate::run_rules_counted_with::run_rules_counted_with;
 use crate::types::NotAvailableCause;
@@ -115,7 +109,7 @@ fn stopped() -> Vec<(String, RuleOutcome)> {
         why: why.to_string(),
     };
     vec![
-        ("slop".to_string(), why("slop", Engine::Tessera, &format!("no adapter for {} in this build", Engine::Tessera.name()))),
+        ("slop".to_string(), why("slop", Engine::Ting, &format!("no adapter for {} in this build", Engine::Ting.name()))),
         ("force-cast".to_string(), why("force-cast", Engine::SwiftLint, "swiftlint not found on PATH")),
         (
             "unused-import".to_string(),

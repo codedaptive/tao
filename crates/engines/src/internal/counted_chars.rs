@@ -30,7 +30,7 @@ fn answered(rule: &Rule, cmd: &Cmd, out: &Output, stdout: &str, checks: &[&str])
         Engine::Yamllint => Some(crate::yamllint::yamllint_answered(stdout, checks)),
         Engine::Hadolint => Some(crate::hadolint::hadolint_answered(stdout, checks)),
         Engine::Detekt => Some(crate::detekt::detekt_answered(stdout, checks)),
-        Engine::SwiftLint | Engine::AstGrep | Engine::Tessera | Engine::GolangciLint
+        Engine::SwiftLint | Engine::AstGrep | Engine::Ting | Engine::GolangciLint
         | Engine::Pylint | Engine::ClangTidy | Engine::Git | Engine::Gitleaks | Engine::Pmd
         | Engine::Rubocop | Engine::Phpstan | Engine::Vale | Engine::Sqlfluff
         | Engine::CargoMetadata | Engine::SwiftPackage | Engine::Ripgrep | Engine::Stylelint => None,

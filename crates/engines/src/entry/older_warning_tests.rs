@@ -17,7 +17,7 @@ fn older_warning_rows() {
         (Engine::Clippy, "0.1.95.1", None),
         (Engine::Clippy, "0.1.96", None),
         (Engine::Clippy, "0.1.94", Some(format!("cctao: warning: clippy 0.1.94 is older than cctao {v} was tested with (0.1.95); its findings may differ"))),
-        (Engine::Tessera, "0", None),
+        (Engine::Ting, "0", None),
     ] {
         assert_eq!(older_warning(engine, version), want, "{engine:?} {version}");
     }

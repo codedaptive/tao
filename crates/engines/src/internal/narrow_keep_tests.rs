@@ -14,7 +14,7 @@ fn narrow_keep_cases() {
         (Engine::CargoAudit, &["Cargo.lock", "sub/Cargo.lock"], &["Cargo.toml", "README.md"]),
         (Engine::Git, &["README.md"], &[]),
         (Engine::Gitleaks, &["README.md"], &[]),
-        (Engine::Tessera, &["README.md"], &[]),
+        (Engine::Ting, &["README.md"], &[]),
         (Engine::Ruff, &["a.py"], &["README.md"]),
     ];
     for (engine, kept, omitted) in rows {

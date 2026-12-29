@@ -36,8 +36,8 @@ fn availability_with_rows() {
             0,
         ),
         (
-            "Tessera",
-            Engine::Tessera,
+            "Ting",
+            Engine::Ting,
             true,
             Some(0),
             "",

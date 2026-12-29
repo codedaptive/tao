@@ -64,7 +64,7 @@ fn run_rules_versioned_at_reports_engines() {
     let swiftlint_version = version(swiftlint_output, 0);
     assert_eq!(got.engines, vec![
         crate::EngineVersion { engine: Engine::Ruff, version: ruff_version.clone() },
-        crate::EngineVersion { engine: Engine::Tessera, version: None },
+        crate::EngineVersion { engine: Engine::Ting, version: None },
         crate::EngineVersion { engine: Engine::SwiftLint, version: swiftlint_version },
     ]);
     assert_eq!(got.runs.len(), 4);

@@ -1,15 +1,11 @@
-//! `NO_ADAPTER`: the why every `Engine::Tessera` rule is not available, built from `Engine::Tessera.name()`.
-
 use rules::Engine;
 
 const PREFIX: &str = "no adapter for ";
-const NAME: &str = Engine::Tessera.name();
+const NAME: &str = Engine::Ting.name();
 const SUFFIX: &str = " in this build";
 const LEN: usize = PREFIX.len() + NAME.len() + SUFFIX.len();
 const BYTES: [u8; LEN] = joined();
 
-/// The why for every `Engine::Tessera` rule: `no adapter for <name> in this build`, with `Engine::Tessera.name()`.
-/// Built at compile time because `Entry::never` is a `&'static str` and the text must follow `name()`.
 pub(super) const NO_ADAPTER: &str = match core::str::from_utf8(&BYTES) {
     Ok(text) => text,
     Err(_) => panic!("NO_ADAPTER is not UTF-8"),

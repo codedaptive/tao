@@ -19,7 +19,7 @@ fn rule_availability_in_cases() {
     });
     let ports = EnginePorts { processes: &processes, env: &env, ..fake_ports() };
     for (label, rule, why) in [
-        ("no adapter", Rule::new("slop", Engine::Tessera, "slop"), "no adapter for ting in this build"),
+        ("no adapter", Rule::new("slop", Engine::Ting, "slop"), "no adapter for ting in this build"),
         ("Git without ripgrep", Rule::new("refs", Engine::Git, "line_refs"), "rg not found on PATH"),
     ] {
         assert_eq!(rule_availability_in(&rule, folder, ports), Availability::NotAvailable { why: why.into() }, "{label}");
