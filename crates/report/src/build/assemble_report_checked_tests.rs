@@ -231,7 +231,7 @@ fn not_available_and_failed_are_carried_sorted_with_their_tail() {
         ),
         (
             "x".to_string(),
-            RuleOutcome::NotAvailable { rule: "sec".to_string(), engine: Engine::Tessera, why: "absent".to_string() },
+            RuleOutcome::NotAvailable { rule: "sec".to_string(), engine: Engine::Ting, why: "absent".to_string() },
         ),
         (
             "x".to_string(),
@@ -251,7 +251,7 @@ fn not_available_and_failed_are_carried_sorted_with_their_tail() {
     let report = assemble_report(&file(vec![]), outcomes, None, day(), date(), &[], |f| f);
     let not_available: Vec<_> =
         report.not_available.iter().map(|n| (n.rule.as_str(), n.engine, n.why.as_str())).collect();
-    assert_eq!(not_available, vec![("fmt", Engine::Ruff, "gone"), ("sec", Engine::Tessera, "absent")]);
+    assert_eq!(not_available, vec![("fmt", Engine::Ruff, "gone"), ("sec", Engine::Ting, "absent")]);
     let failed: Vec<_> = report.failed.iter().map(|f| (f.rule.as_str(), f.code)).collect();
     assert_eq!(failed, vec![("ast", Some(2)), ("lint", None)]);
     assert_eq!(report.failed[0].stderr_tail, "boom");
