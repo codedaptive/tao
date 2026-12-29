@@ -71,7 +71,7 @@ fn reads_back_a_security_finding_with_its_owner() {
     let text = "rule = \"r\"\nengine = \"ting\"\nkind = \"security\"\nseverity = \"error\"\nowner = \"web\"\n\
                 path = \"a.rs\"\nline = 2\nwhat = \"w\"\nfix = \"f\"\n";
     let read: Finding = toml::from_str(text).unwrap();
-    assert_eq!(read.engine, Engine::Tessera);
+    assert_eq!(read.engine, Engine::Ting);
     assert_eq!(read.kind, Kind::Security);
     assert_eq!(read.owner.as_deref(), Some("web"));
 }

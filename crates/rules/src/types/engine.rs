@@ -13,7 +13,7 @@ pub enum Engine {
     #[serde(rename = "ast-grep")]
     AstGrep,
     #[serde(rename = "ting")]
-    Tessera,
+    Ting,
     #[serde(rename = "golangci-lint")]
     GolangciLint,
     #[serde(rename = "pylint")]

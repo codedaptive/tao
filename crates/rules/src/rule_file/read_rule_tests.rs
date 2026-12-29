@@ -306,7 +306,7 @@ fn kind_security_is_read() {
     assert_eq!(out, vec![]);
     let rule = rule.expect("no problems");
     assert_eq!(rule.kind, Kind::Security);
-    assert_eq!(rule.engine, Engine::Tessera);
+    assert_eq!(rule.engine, Engine::Ting);
 }
 
 #[test]

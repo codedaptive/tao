@@ -9,7 +9,7 @@ fn each_rule_file_name_is_read() {
         ("swiftlint", Engine::SwiftLint),
         ("ruff", Engine::Ruff),
         ("ast-grep", Engine::AstGrep),
-        ("ting", Engine::Tessera),
+        ("ting", Engine::Ting),
         ("golangci-lint", Engine::GolangciLint),
         ("pylint", Engine::Pylint),
         ("clang-tidy", Engine::ClangTidy),

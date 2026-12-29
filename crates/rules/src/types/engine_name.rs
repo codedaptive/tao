@@ -9,7 +9,7 @@ impl Engine {
             Engine::SwiftLint => "swiftlint",
             Engine::Ruff => "ruff",
             Engine::AstGrep => "ast-grep",
-            Engine::Tessera => "ting",
+            Engine::Ting => "ting",
             Engine::GolangciLint => "golangci-lint",
             Engine::Pylint => "pylint",
             Engine::ClangTidy => "clang-tidy",

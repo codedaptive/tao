@@ -932,7 +932,7 @@
 
 ## Engine (serialized form)
 
-- Serialize and read each rule-file name, using `ting` for Tessera: `src/types/engine_tests.rs::each_engine_serializes_to_its_rule_file_name`
+- Serialize and read each rule-file name, using `ting` for Ting: `src/types/engine_tests.rs::each_engine_serializes_to_its_rule_file_name`
 - Reject `tessera` during deserialization: `src/types/engine_tests.rs::tessera_is_not_an_engine_name`
 
 ## Engine::name
@@ -942,7 +942,7 @@
 - SwiftLint is written `swiftlint`: `src/types/engine_name_tests.rs::each_engine_has_its_rule_file_name` (`SwiftLint`)
 - Ruff is written `ruff`: `src/types/engine_name_tests.rs::each_engine_has_its_rule_file_name` (`Ruff`)
 - AstGrep is written `ast-grep`: `src/types/engine_name_tests.rs::each_engine_has_its_rule_file_name` (`AstGrep`)
-- Tessera is written `ting`: `src/types/engine_name_tests.rs::each_engine_has_its_rule_file_name` (`Tessera`)
+- Ting is written `ting`: `src/types/engine_name_tests.rs::each_engine_has_its_rule_file_name` (`Ting`)
 - GolangciLint is written `golangci-lint`: `src/types/engine_name_tests.rs::each_engine_has_its_rule_file_name` (`GolangciLint`)
 - Pylint is written `pylint`: `src/types/engine_name_tests.rs::each_engine_has_its_rule_file_name` (`Pylint`)
 - ClangTidy is written `clang-tidy`: `src/types/engine_name_tests.rs::each_engine_has_its_rule_file_name` (`ClangTidy`)
@@ -976,7 +976,7 @@
 - `swiftlint` selects SwiftLint: `src/types/engine_from_name_tests.rs::each_rule_file_name_is_read` (`swiftlint`)
 - `ruff` selects Ruff: `src/types/engine_from_name_tests.rs::each_rule_file_name_is_read` (`ruff`)
 - `ast-grep` selects AstGrep: `src/types/engine_from_name_tests.rs::each_rule_file_name_is_read` (`ast-grep`)
-- `ting` selects Tessera: `src/types/engine_from_name_tests.rs::each_rule_file_name_is_read` (`ting`)
+- `ting` selects Ting: `src/types/engine_from_name_tests.rs::each_rule_file_name_is_read` (`ting`)
 - `golangci-lint` selects GolangciLint: `src/types/engine_from_name_tests.rs::each_rule_file_name_is_read` (`golangci-lint`)
 - `pylint` selects Pylint: `src/types/engine_from_name_tests.rs::each_rule_file_name_is_read` (`pylint`)
 - `clang-tidy` selects ClangTidy: `src/types/engine_from_name_tests.rs::each_rule_file_name_is_read` (`clang-tidy`)
