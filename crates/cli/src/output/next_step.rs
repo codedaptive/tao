@@ -4,8 +4,6 @@ use report::NotAvailable;
 use rules::Engine;
 use std::path::Path;
 
-/// Ting's checks never run yet (S-20): every Ting entry (`Engine::Tessera`) is not available whatever its why, so
-/// exit 3 never tells the user to install it.
 const TING_NOT_YET: &str = "Ting's checks are not available yet";
 
 pub fn next_step(
@@ -59,15 +57,11 @@ fn not_available_step(not_available: &[(&NotAvailable, Option<NotAvailableCause>
     format!("{} (or run without those rules)", [parts, tail].concat().join("; "))
 }
 
-/// Groups the entries, keeping their order: the install part (each engine name once, for the entries whose cause is
-/// `EngineNotOnPath`) followed by the other entries' cause texts (each once, a missing helper such as cargo or an entry
-/// with no cause included; an entry whose cause is `NoCargoProject` gets the Cargo text), and whether any entry is
-/// Ting's (`Engine::Tessera`), whatever its cause.
 fn parts(not_available: &[(&NotAvailable, Option<NotAvailableCause>)]) -> (Vec<String>, bool) {
     let (mut install, mut causes, mut ting) = (Vec::new(), Vec::new(), false);
     for &(entry, entry_cause) in not_available {
         let name = serde_name(serde_json::to_value(entry.engine));
-        if entry.engine == Engine::Tessera {
+        if entry.engine == Engine::Ting {
             ting = true;
         } else if entry_cause == Some(NotAvailableCause::EngineNotOnPath) {
             push_once(&mut install, name);
