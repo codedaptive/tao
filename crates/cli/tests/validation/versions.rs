@@ -37,5 +37,5 @@ pub const VERSIONS: [(&str, &str, &[&str]); 31] = [
     ("git", "git", &["--version"]),
     ("cargo-metadata", "cargo", &["--version"]),
     ("swift-package", SWIFT, &["--version"]),
-    (Engine::Tessera.name(), "ts", &["--version"]),
+    (Engine::Ting.name(), "ts", &["--version"]),
 ];

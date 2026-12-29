@@ -2045,7 +2045,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Tested line is marked tested: `src/app/report_engines_tests.rs::report_engines_tested_rows` (`0.17.4`)
 - Unreadable version is untested: `src/app/report_engines_tests.rs::report_engines_tested_rows` (`None`)
 - Unavailable engine omitted: `src/app/report_engines_tests.rs::an_engine_not_found_here_is_left_out`
-- No version probe means no entry: `src/app/report_engines_tests.rs::tessera_is_left_out_even_when_found_as_it_has_no_version_probe`
+- No version probe means no entry: `src/app/report_engines_tests.rs::ting_is_left_out_even_when_found_as_it_has_no_version_probe`
 - Retained engines stay in input order: `src/app/report_engines_tests.rs::the_first_use_order_is_kept`
 
 ## report_to
@@ -3121,7 +3121,7 @@ Each function or method in `crates/cli/src/` visible outside its own file (`pub`
 - Retain unknown commit placeholder: `src/output/version_after_name_tests.rs::the_version_then_the_commit_in_brackets` (`1.2.3, unknown`)
 
 ## version_at
-- An engine with no version probe returns None on a resolved folder: `src/app/integration/version_at_tests.rs::version_at_rows` (`Tessera on an existing folder`)
+- An engine with no version probe returns None on a resolved folder: `src/app/integration/version_at_tests.rs::version_at_rows` (`Ting on an existing folder`)
 - Missing folder returns None: `src/app/integration/version_at_tests.rs::version_at_rows` (`engine on a missing folder`)
 - A resolved folder with a readable newer engine version gives Some, so `cctao rules` warns once for it: `tests/world/newer_engine_real.rs::rules_warns_once_for_newer_ruff_named_by_two_rules`
 

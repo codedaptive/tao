@@ -76,7 +76,7 @@ fn mixed_unavailable_entries_each_get_their_own_next_step() {
         vec![
             unavailable("s", Engine::SwiftLint, "swiftlint not found on PATH", NotAvailableCause::EngineNotOnPath),
             unavailable("c", Engine::Clippy, CARGO_WHY, NotAvailableCause::NoCargoProject),
-            unavailable("t", Engine::Tessera, "its checks are not defined yet", NotAvailableCause::Other),
+            unavailable("t", Engine::Ting, "its checks are not defined yet", NotAvailableCause::Other),
         ],
         false,
     );

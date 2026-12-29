@@ -177,12 +177,12 @@ fn rules_text_explains_missing_swiftlint() {
 }
 
 #[test]
-fn rules_text_explains_unavailable_tessera() {
+fn rules_text_explains_unavailable_ting() {
     let stdout = availability_text();
     let expected = format!(
         "  slop  {}  quality  error  paths: all files  not available: {}",
-        Engine::Tessera.name(),
-        engines::entry_of(Engine::Tessera).never.expect("Ting is never available")
+        Engine::Ting.name(),
+        engines::entry_of(Engine::Ting).never.expect("Ting is never available")
     );
     assert!(stdout.lines().any(|line| line == expected), "{stdout}");
 }

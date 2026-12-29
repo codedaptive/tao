@@ -17,7 +17,7 @@ fn version_at_rows() {
     let missing = std::env::temp_dir().join(format!("cctao-version-at-missing-{}", std::process::id()));
     assert_eq!(engines::version_in(Engine::Ruff, &missing, ports).as_deref(), Some("0.17.4"));
     let cases = [
-        ("Tessera on an existing folder", Engine::Tessera, PathBuf::from(env!("CARGO_MANIFEST_DIR")), None),
+        ("Ting on an existing folder", Engine::Ting, PathBuf::from(env!("CARGO_MANIFEST_DIR")), None),
         ("engine on a missing folder", Engine::Ruff, missing, None),
     ];
     for (name, engine, folder, expected) in cases {
