@@ -1,10 +1,10 @@
-use super::hits_tessera;
+use super::hits_ting;
 use super::no_adapter::NO_ADAPTER;
 use crate::entry::{Entry, Narrow, Params, Pick, RuleConfig};
 use crate::ParseError;
 use rules::Engine;
 
-pub static TESSERA: Entry = Entry {
+pub static TING: Entry = Entry {
     name: Engine::Tessera.name(),
     engine: Engine::Tessera,
     program: "ts",
@@ -24,5 +24,5 @@ pub static TESSERA: Entry = Entry {
     rule_alias: crate::entry::no_alias,
     unknown: |_, _| None,
     read: |_, _, _, _| Err(ParseError { why: format!("{} has no reader", Engine::Tessera.name()) }),
-    run: hits_tessera,
+    run: hits_ting,
 };
