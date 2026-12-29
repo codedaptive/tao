@@ -5273,7 +5273,7 @@ Each function or method visible outside its own file, with one line per conditio
 - A comma list matches only as the entire quoted value — `a_list_check_is_matched_as_the_whole_quoted_value`.
 - Another identifier, unrelated stderr and empty stderr give no warning — `a_warning_naming_another_id_is_none`, `stderr_without_the_warning_is_none`, `empty_stderr_is_none`.
 
-## hits_tessera
+## hits_ting
 
 - Every rule is unavailable for lack of an adapter without looking up or running a program — `a_tessera_rule_is_not_available_and_touches_no_program`.
 

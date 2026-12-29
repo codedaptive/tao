@@ -26,7 +26,7 @@ use crate::sqlfluff::SQLFLUFF;
 use crate::stylelint::STYLELINT;
 use crate::swift_package::SWIFT_PACKAGE;
 use crate::swiftlint::SWIFTLINT;
-use crate::tessera::TESSERA;
+use crate::ting::TING;
 use crate::vale::VALE;
 use crate::vulture::VULTURE;
 use crate::yamllint::YAMLLINT;
@@ -38,7 +38,7 @@ pub fn entry_of(engine: Engine) -> &'static Entry {
         Engine::SwiftLint => &SWIFTLINT,
         Engine::Ruff => &RUFF,
         Engine::AstGrep => &AST_GREP,
-        Engine::Tessera => &TESSERA,
+        Engine::Tessera => &TING,
         Engine::ShellCheck => &SHELLCHECK,
         Engine::Git => &GIT,
         Engine::Pylint => &PYLINT,

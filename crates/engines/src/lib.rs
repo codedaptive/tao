@@ -29,7 +29,7 @@ pub mod sqlfluff;
 pub mod stylelint;
 pub mod swift_package;
 pub mod swiftlint;
-pub mod tessera;
+pub mod ting;
 pub mod vale;
 pub mod vulture;
 pub mod yamllint;
