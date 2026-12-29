@@ -8,7 +8,7 @@ impl Engine {
         Engine::SwiftLint,
         Engine::Ruff,
         Engine::AstGrep,
-        Engine::Tessera,
+        Engine::Ting,
         Engine::GolangciLint,
         Engine::Pylint,
         Engine::ClangTidy,

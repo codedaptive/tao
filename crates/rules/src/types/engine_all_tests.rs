@@ -8,7 +8,7 @@ fn position(engine: Engine) -> usize {
         Engine::SwiftLint => 1,
         Engine::Ruff => 2,
         Engine::AstGrep => 3,
-        Engine::Tessera => 4,
+        Engine::Ting => 4,
         Engine::GolangciLint => 5,
         Engine::Pylint => 6,
         Engine::ClangTidy => 7,
