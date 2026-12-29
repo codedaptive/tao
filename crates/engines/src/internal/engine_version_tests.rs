@@ -6,7 +6,7 @@ use crate::host::Host;
 use crate::entry::Entry;
 use crate::ruff::RUFF;
 use crate::swiftlint::SWIFTLINT;
-use crate::tessera::TESSERA;
+use crate::ting::TING;
 use procio::{Cmd, Output, ProcError};
 use std::cell::{Cell, RefCell};
 use std::path::Path;
@@ -122,7 +122,7 @@ fn an_entry_with_no_probe_gives_none_and_runs_nothing() {
         run: &run, on_path: &|_| true, raw_chars: &Cell::new(None),
         skipped: &Default::default(), uncertain: &Default::default(), base: None, only: &[], settings: &[],
     };
-    assert_eq!(engine_version(&TESSERA, Path::new(FOLDER), &host), None);
+    assert_eq!(engine_version(&TING, Path::new(FOLDER), &host), None);
 }
 
 #[test]

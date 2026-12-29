@@ -5,7 +5,7 @@ use crate::ast_grep::AST_GREP;
 use crate::clippy::CLIPPY;
 use crate::ruff::RUFF;
 use crate::swiftlint::SWIFTLINT;
-use crate::tessera::TESSERA;
+use crate::ting::TING;
 use crate::union_args::union_args;
 use std::ffi::OsString;
 
@@ -49,5 +49,5 @@ fn a_file_pick_gives_no_arguments() {
 
 #[test]
 fn no_pick_gives_no_arguments() {
-    assert_eq!(union_args(&TESSERA, &["slop"]), Vec::<OsString>::new());
+    assert_eq!(union_args(&TING, &["slop"]), Vec::<OsString>::new());
 }

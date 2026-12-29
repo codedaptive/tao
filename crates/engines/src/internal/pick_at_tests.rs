@@ -5,7 +5,7 @@ use crate::ast_grep::AST_GREP;
 use crate::clippy::CLIPPY;
 use crate::pick_at::pick_at;
 use crate::ruff::RUFF;
-use crate::tessera::TESSERA;
+use crate::ting::TING;
 use procio::Cmd;
 use std::ffi::OsString;
 
@@ -65,5 +65,5 @@ fn a_file_pick_without_the_option_is_none() {
 #[test]
 fn no_pick_never_has_an_index() {
     let run = cmd("ts", &["slop", "--json", "slop"]);
-    assert_eq!(pick_at(&TESSERA, "slop", &run), None);
+    assert_eq!(pick_at(&TING, "slop", &run), None);
 }
