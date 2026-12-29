@@ -43,8 +43,8 @@ fn an_engine_not_found_here_is_left_out() {
 }
 
 #[test]
-fn tessera_is_left_out_even_when_found_as_it_has_no_version_probe() {
-    let mapped = report_engines(vec![named(Engine::Tessera, None), named(Engine::Clippy, Some("0.1.83"))], &found);
+fn ting_is_left_out_even_when_found_as_it_has_no_version_probe() {
+    let mapped = report_engines(vec![named(Engine::Ting, None), named(Engine::Clippy, Some("0.1.83"))], &found);
     assert_eq!(mapped, vec![entry(Engine::Clippy, Some("0.1.83")).with_tested(false)]);
 }
 

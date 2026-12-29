@@ -37,13 +37,13 @@ fix = "Use `as?` and handle nil."
 "#;
 
 #[test]
-fn an_absent_linter_and_absent_tessera_each_report_not_available() {
+fn an_absent_linter_and_absent_ting_each_report_not_available() {
     let mut check = Check::new(
-        "an_absent_linter_and_absent_tessera_each_report_not_available",
+        "an_absent_linter_and_absent_ting_each_report_not_available",
         &format!(
             "rules tessera-erosion ({}), ting-erosion (ting), then swift-force-cast (swiftlint); cctao runs with PATH \
              a folder holding git alone (`engine_free_path`), which holds neither swiftlint nor ts",
-            Engine::Tessera.name()
+            Engine::Ting.name()
         ),
     );
     let repo = Repo::new();
@@ -68,8 +68,8 @@ fn an_absent_linter_and_absent_tessera_each_report_not_available() {
         missing,
         vec![
             (String::from("swift-force-cast"), String::from("swiftlint")),
-            (String::from("tessera-erosion"), Engine::Tessera.name().into()),
-            (String::from("ting-erosion"), Engine::Tessera.name().into()),
+            (String::from("tessera-erosion"), Engine::Ting.name().into()),
+            (String::from("ting-erosion"), Engine::Ting.name().into()),
         ],
         "all three rules, each with its engine: {:#}",
         a.json

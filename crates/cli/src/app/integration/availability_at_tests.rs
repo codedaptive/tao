@@ -9,9 +9,9 @@ use std::path::Path;
 fn availability_at_answers_without_a_path_lookup() {
     let missing = std::env::temp_dir().join(format!("cctao-availability-at-missing-{}", std::process::id()));
     assert_eq!(
-        availability_at(Engine::Tessera, Path::new(env!("CARGO_MANIFEST_DIR")), real_ports()),
-        Availability::NotAvailable { why: engines::entry_of(Engine::Tessera).never.expect("Ting is never available").to_string() },
-        "Tessera on an existing folder"
+        availability_at(Engine::Ting, Path::new(env!("CARGO_MANIFEST_DIR")), real_ports()),
+        Availability::NotAvailable { why: engines::entry_of(Engine::Ting).never.expect("Ting is never available").to_string() },
+        "Ting on an existing folder"
     );
     // The io error's text is the OS's own (it differs between unix and Windows), so it is taken from the same call
     // on the same missing folder.

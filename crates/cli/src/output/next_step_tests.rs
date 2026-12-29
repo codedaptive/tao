@@ -27,7 +27,7 @@ fn entry(engine: Engine, why: &str, cause: Option<NotAvailableCause>) -> Entry {
 fn absent(engine: Engine) -> Entry {
     let program = match engine {
         Engine::Clippy => "cargo-clippy",
-        Engine::Tessera => "ts",
+        Engine::Ting => "ts",
         other => other.name(),
     };
     entry(engine, &format!("{program} not found on PATH"), Some(EngineNotOnPath))
@@ -95,7 +95,7 @@ fn exit_3_with_no_entries_speaks_of_the_engines_not_available() {
 #[test]
 fn exit_3_with_only_ting_says_its_checks_are_not_available_yet() {
     assert_eq!(
-        step(3, None, &[entry(Engine::Tessera, "its checks are not defined yet", Some(Other))]),
+        step(3, None, &[entry(Engine::Ting, "its checks are not defined yet", Some(Other))]),
         "Ting's checks are not available yet (run without those rules)"
     );
 }
@@ -103,7 +103,7 @@ fn exit_3_with_only_ting_says_its_checks_are_not_available_yet() {
 #[test]
 fn exit_3_with_ting_first_installs_the_others_and_says_ting_is_not_available_yet() {
     assert_eq!(
-        step(3, None, &[absent(Engine::Tessera), absent(Engine::Ruff)]),
+        step(3, None, &[absent(Engine::Ting), absent(Engine::Ruff)]),
         "install ruff; Ting's checks are not available yet (or run without those rules)"
     );
 }
@@ -111,7 +111,7 @@ fn exit_3_with_ting_first_installs_the_others_and_says_ting_is_not_available_yet
 #[test]
 fn exit_3_with_ting_in_the_middle_keeps_the_others_in_the_order_given() {
     assert_eq!(
-        step(3, None, &[absent(Engine::Ruff), absent(Engine::Tessera), absent(Engine::Clippy)]),
+        step(3, None, &[absent(Engine::Ruff), absent(Engine::Ting), absent(Engine::Clippy)]),
         "install ruff, clippy; Ting's checks are not available yet (or run without those rules)"
     );
 }
@@ -134,7 +134,7 @@ fn exit_3_names_the_same_cause_once() {
 
 #[test]
 fn exit_3_puts_install_then_causes_then_ting() {
-    let entries = [absent(Engine::Tessera), entry(Engine::Clippy, "boom", Some(Other)), absent(Engine::Ruff), absent(Engine::Ruff)];
+    let entries = [absent(Engine::Ting), entry(Engine::Clippy, "boom", Some(Other)), absent(Engine::Ruff), absent(Engine::Ruff)];
     assert_eq!(
         step(3, None, &entries),
         "install ruff; clippy: boom; Ting's checks are not available yet (or run without those rules)"

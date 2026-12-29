@@ -30,10 +30,10 @@ fn rule_availability_at_returns_available_for_ruff_on_path() {
 
 #[test]
 fn rule_availability_at_answers_without_a_path_lookup() {
-    let rule = Rule::new("t", Engine::Tessera, "x");
+    let rule = Rule::new("t", Engine::Ting, "x");
     assert_eq!(
         rule_availability_at(&rule, Path::new(env!("CARGO_MANIFEST_DIR")), real_ports()),
-        Availability::NotAvailable { why: engines::entry_of(Engine::Tessera).never.unwrap().to_string() },
+        Availability::NotAvailable { why: engines::entry_of(Engine::Ting).never.unwrap().to_string() },
     );
     let missing = std::env::temp_dir().join(format!("cctao-rule-availability-missing-{}", std::process::id()));
     let io_error = std::fs::canonicalize(&missing).unwrap_err();

@@ -19,7 +19,7 @@ fn write_newer_warnings_rows() {
             " was tested with (0.17); its findings may differ\n").to_owned()),
         ("unreadable", vec![entry(Engine::Ruff, None)],
             "cctao: warning: cannot read ruff's version; its findings may differ\n".to_owned()),
-        ("no probe", vec![entry(Engine::Tessera, None)], String::new()),
+        ("no probe", vec![entry(Engine::Ting, None)], String::new()),
         ("first seen order", vec![entry(Engine::Clippy, Some("0.1.96")), entry(Engine::Ruff, Some("0.18.0"))], format!("{clippy}{ruff}")),
     ];
     for (name, entries, expected) in rows {
