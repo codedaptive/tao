@@ -140,7 +140,7 @@ fn state_switch_updates_selected_canonical_without_changing_legacy() {
 #[test]
 fn state_switch_refuses_invalid_canonical_instead_of_editing_legacy() {
     let home = Home::new();
-    let canonical = home.0.join(".code-chi/cctao.toml");
+    let canonical = home.0.join(".code-chi").join("cctao.toml");
     fs::create_dir_all(canonical.parent().unwrap()).unwrap();
     fs::write(&canonical, b"state = [invalid\n").unwrap();
     let legacy = home.config("state = true\n");

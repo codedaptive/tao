@@ -12,8 +12,8 @@ fn put(path: &Path, bytes: &[u8]) {
 fn relocate_preserves_bytes_and_installs_private_file() {
     let home = Home::new();
     let cwd = Home::new();
-    let source = home.0.join(".config/cctao/config.toml");
-    let target = home.0.join(".code-chi/cctao.toml");
+    let source = home.0.join(".config").join("cctao").join("config.toml");
+    let target = home.0.join(".code-chi").join("cctao.toml");
     let bytes = b"# retain formatting\nsavings_line = false  # quiet\n\nstate = true\n";
     put(&source, bytes);
     #[cfg(unix)]
@@ -38,8 +38,8 @@ macro_rules! conflict_cases {
         fn $name() {
             let home = Home::new();
             let cwd = Home::new();
-            let source = home.0.join(".config/cctao/config.toml");
-            let target = home.0.join(".code-chi/cctao.toml");
+            let source = home.0.join(".config").join("cctao").join("config.toml");
+            let target = home.0.join(".code-chi").join("cctao.toml");
             let source_bytes: Option<&[u8]> = $source;
             if let Some(bytes) = source_bytes { put(&source, bytes); }
             put(&target, $dest);
@@ -63,8 +63,8 @@ conflict_cases!(
 fn relocate_missing_source_is_an_error_without_creating_config() {
     let home = Home::new();
     let cwd = Home::new();
-    let source = home.0.join(".config/cctao/config.toml");
-    let target = home.0.join(".code-chi/cctao.toml");
+    let source = home.0.join(".config").join("cctao").join("config.toml");
+    let target = home.0.join(".code-chi").join("cctao.toml");
     let (code, out, err) = command(crate::Home::Absolute(home.0.clone()), &cwd.0, &["config", "relocate"]);
     assert_eq!((code, out.as_str()), (2, ""));
     assert!(err.contains(source.to_str().unwrap()), "{err}");

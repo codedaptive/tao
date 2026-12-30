@@ -23,7 +23,7 @@ fn put(path: &Path, bytes: &[u8]) {
 }
 
 macro_rules! selection_cases {
-    ($(($name:ident, $canonical:expr, $legacy:expr, $selected:literal, $recording:literal, $missing:literal)),+ $(,)?) => {$ (
+    ($(($name:ident, $canonical:expr, $legacy:expr, $selected:expr, $recording:literal, $missing:literal)),+ $(,)?) => {$ (
         #[test]
         fn $name() {
             let home = Home::new();
@@ -34,7 +34,8 @@ macro_rules! selection_cases {
             let legacy_bytes: Option<&[u8]> = $legacy;
             if let Some(bytes) = canonical_bytes { put(&canonical, bytes); }
             if let Some(bytes) = legacy_bytes { put(&legacy, bytes); }
-            let selected = home.0.join($selected);
+            let mut selected = home.0.clone();
+            selected.extend($selected);
             for args in [&["state"][..], &["state", "--json"][..]] {
                 let (code, out, err) = command(crate::Home::Absolute(home.0.clone()), &cwd.0, args);
                 assert_eq!((code, err.as_str()), (0, ""));
@@ -56,18 +57,18 @@ macro_rules! selection_cases {
 }
 
 selection_cases!(
-    (neither_config, None, None, ".code-chi/cctao.toml", true, true),
-    (canonical_config, Some(b"state = false\n"), None, ".code-chi/cctao.toml", false, false),
-    (legacy_config, None, Some(b"state = false\n"), ".config/cctao/config.toml", false, false),
-    (both_configs, Some(b"state = true\n"), Some(b"state = false\n"), ".code-chi/cctao.toml", true, false),
-    (empty_canonical_wins, Some(b""), Some(b"state = false\n"), ".code-chi/cctao.toml", true, false),
+    (neither_config, None, None, [".code-chi", "cctao.toml"], true, true),
+    (canonical_config, Some(b"state = false\n"), None, [".code-chi", "cctao.toml"], false, false),
+    (legacy_config, None, Some(b"state = false\n"), [".config", "cctao", "config.toml"], false, false),
+    (both_configs, Some(b"state = true\n"), Some(b"state = false\n"), [".code-chi", "cctao.toml"], true, false),
+    (empty_canonical_wins, Some(b""), Some(b"state = false\n"), [".code-chi", "cctao.toml"], true, false),
 );
 
 #[test]
 fn invalid_canonical_does_not_fall_back() {
     let home = Home::new();
     let cwd = Home::new();
-    let canonical = home.0.join(".code-chi/cctao.toml");
+    let canonical = home.0.join(".code-chi").join("cctao.toml");
     let legacy = home.0.join(".config/cctao/config.toml");
     put(&canonical, b"state = [invalid\n");
     put(&legacy, b"state = false\n");
