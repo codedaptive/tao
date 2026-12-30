@@ -144,22 +144,145 @@ fn relocate_reports_source_retained_after_install() {
     assert_eq!(fs::read(&source).unwrap(), bytes);
 }
 
-#[cfg(unix)]
-#[test]
-fn relocate_dangling_destination_link_is_occupied() {
-    let home = Home::new();
-    let cwd = Home::new();
-    let source = home.0.join(".config/cctao/config.toml");
-    let target = home.0.join(".code-chi/cctao.toml");
-    fs::create_dir_all(target.parent().unwrap()).unwrap();
-    let missing = home.0.join("missing");
-    std::os::unix::fs::symlink(&missing, &target).unwrap();
-    let (code, out, err) = command(crate::Home::Absolute(home.0.clone()), &cwd.0, &["config", "relocate"]);
-    assert_eq!((code, out.as_str()), (2, ""));
-    assert!(err.contains(target.to_str().unwrap()), "{err}");
-    assert!(err.contains("is occupied"), "{err}");
-    assert_eq!(fs::read_link(target).unwrap(), missing);
-    assert!(!source.exists());
+#[cfg(any(unix, windows))]
+mod entry_links {
+    use super::{command, fs, Home};
+    use std::{io::ErrorKind, path::Path};
+
+    #[cfg(windows)]
+    use super::put;
+    #[cfg(windows)]
+    use crate::home_files::integration::folder_link::folder_link;
+    #[cfg(windows)]
+    use std::os::windows::fs::MetadataExt;
+
+    fn file_link(target: &Path, link: &Path) {
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(target, link).unwrap();
+        #[cfg(windows)]
+        std::os::windows::fs::symlink_file(target, link)
+            .unwrap_or_else(|error| panic!("create file symlink; enable Developer Mode or run as administrator: {error}"));
+    }
+
+    fn absent(path: &Path) {
+        assert_eq!(fs::symlink_metadata(path).unwrap_err().kind(), ErrorKind::NotFound, "{}", path.display());
+    }
+
+    #[cfg(windows)]
+    fn reparse(path: &Path) {
+        assert_ne!(fs::symlink_metadata(path).unwrap().file_attributes() & 0x400, 0, "{}", path.display());
+    }
+
+    #[test]
+    fn relocate_dangling_destination_link_is_occupied() {
+        let home = Home::new();
+        let cwd = Home::new();
+        let source = home.0.join(".config").join("cctao").join("config.toml");
+        let target = home.0.join(".code-chi").join("cctao.toml");
+        fs::create_dir_all(target.parent().unwrap()).unwrap();
+        let missing = home.0.join("missing");
+        file_link(&missing, &target);
+        let snapshot = fs::read_link(&target).unwrap();
+        assert_eq!(snapshot.file_name(), missing.file_name());
+        assert_eq!(fs::canonicalize(snapshot.parent().unwrap()).unwrap(), fs::canonicalize(missing.parent().unwrap()).unwrap());
+        #[cfg(windows)]
+        reparse(&target);
+        let (code, out, err) = command(crate::Home::Absolute(home.0.clone()), &cwd.0, &["config", "relocate"]);
+        assert_eq!((code, out.as_str()), (2, ""));
+        assert!(err.contains(&format!("{} is occupied", target.display())), "{err}");
+        #[cfg(windows)]
+        reparse(&target);
+        assert_eq!(fs::read_link(&target).unwrap(), snapshot);
+        absent(&source);
+        absent(&missing);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn relocate_refuses_source_file_reparse_point() {
+        let home = Home::new();
+        let cwd = Home::new();
+        let outside = Home::new();
+        let source = home.0.join(".config").join("cctao").join("config.toml");
+        let target = home.0.join(".code-chi").join("cctao.toml");
+        let outside_file = outside.0.join("source.toml");
+        let bytes = b"state = false\n";
+        put(&outside_file, bytes);
+        fs::create_dir_all(source.parent().unwrap()).unwrap();
+        file_link(&outside_file, &source);
+        reparse(&source);
+        let snapshot = fs::read_link(&source).unwrap();
+        assert_eq!(fs::canonicalize(&source).unwrap(), fs::canonicalize(&outside_file).unwrap());
+        assert_eq!(fs::read(&source).unwrap(), bytes);
+        let (code, out, err) = command(crate::Home::Absolute(home.0.clone()), &cwd.0, &["config", "relocate"]);
+        assert_eq!((code, out.as_str()), (2, ""));
+        assert!(err.contains(&format!("{} is a reparse point", source.display())), "{err}");
+        reparse(&source);
+        assert_eq!(fs::read_link(&source).unwrap(), snapshot);
+        assert_eq!(fs::read(&source).unwrap(), bytes);
+        assert_eq!(fs::read(&outside_file).unwrap(), bytes);
+        absent(&target);
+        drop(home);
+        assert_eq!(fs::read(&outside_file).unwrap(), bytes);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn relocate_refuses_legacy_parent_junction() {
+        let home = Home::new();
+        let cwd = Home::new();
+        let outside = Home::new();
+        let link = home.0.join(".config");
+        let source = link.join("cctao").join("config.toml");
+        let outside_file = outside.0.join("cctao").join("config.toml");
+        let target = home.0.join(".code-chi").join("cctao.toml");
+        let bytes = b"state = false\n";
+        put(&outside_file, bytes);
+        folder_link(&outside.0, &link);
+        reparse(&link);
+        let snapshot = fs::read_link(&link).unwrap();
+        assert_eq!(fs::read(&source).unwrap(), bytes);
+        let (code, out, err) = command(crate::Home::Absolute(home.0.clone()), &cwd.0, &["config", "relocate"]);
+        assert_eq!((code, out.as_str()), (2, ""));
+        assert!(err.contains(&format!("{} is a reparse point", link.display())), "{err}");
+        reparse(&link);
+        assert_eq!(fs::read_link(&link).unwrap(), snapshot);
+        assert_eq!(fs::read(&source).unwrap(), bytes);
+        assert_eq!(fs::read(&outside_file).unwrap(), bytes);
+        absent(&target);
+        drop(home);
+        assert_eq!(fs::read(&outside_file).unwrap(), bytes);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn relocate_refuses_canonical_parent_junction() {
+        let home = Home::new();
+        let cwd = Home::new();
+        let outside = Home::new();
+        let source = home.0.join(".config/cctao/config.toml");
+        let link = home.0.join(".code-chi");
+        let target = link.join("cctao.toml");
+        let marker = outside.0.join("marker");
+        let bytes = b"state = false\n";
+        put(&source, bytes);
+        put(&marker, b"outside marker");
+        folder_link(&outside.0, &link);
+        reparse(&link);
+        let snapshot = fs::read_link(&link).unwrap();
+        assert_eq!(fs::read(link.join("marker")).unwrap(), b"outside marker");
+        absent(&target);
+        let (code, out, err) = command(crate::Home::Absolute(home.0.clone()), &cwd.0, &["config", "relocate"]);
+        assert_eq!((code, out.as_str()), (2, ""));
+        assert!(err.contains(&format!("{} is a reparse point", link.display())), "{err}");
+        reparse(&link);
+        assert_eq!(fs::read_link(&link).unwrap(), snapshot);
+        assert_eq!(fs::read(&source).unwrap(), bytes);
+        assert_eq!(fs::read(&marker).unwrap(), b"outside marker");
+        absent(&target);
+        drop(home);
+        assert_eq!(fs::read(&marker).unwrap(), b"outside marker");
+    }
 }
 
 #[cfg(unix)]

@@ -52,7 +52,7 @@ mod config_path_tests;
 #[cfg(test)]
 mod import_record_line_tests;
 #[cfg(test)]
-mod integration;
+pub(crate) mod integration;
 #[cfg(test)]
 mod legacy_config_path_tests;
 #[cfg(test)]
