@@ -10,8 +10,8 @@ files one memory in MOOT saying which rules this run found broken, so a team can
 agents keep breaking. cctao never reads MOOT back: the trend is MOOT's to find, not cctao's.
 
 ## Off by default; two switches
-- `moot = true` in `~/.config/cctao/config.toml`, the file that holds `savings_line` and `state` (SPEC-savings, The off
-  switch). Default false. A non-bool `moot` is a bad config as any other key is: one stderr line, the defaults.
+- When this mode is built, `moot = true` goes in the same home config as `savings_line` and `state` (SPEC-cli,
+  Home config). Default false. A non-bool `moot` is a bad config as any other key is: one stderr line, the defaults.
 - `CCTAO_MOOT=1` in the environment turns it on for that run; `CCTAO_MOOT=0` turns it off whatever the config says.
   Any other value is ignored.
 - Recording off (`state = false`, SPEC-cli WO-cli-state) turns it off too: `cctao state off` means cctao keeps and

@@ -113,6 +113,7 @@ shows where they live and what they hold, and `cctao state off` stops all three 
     keeping its own availability.
 - `cctao state [--json]`, `cctao state off`, `cctao state on`: what cctao keeps between runs, and the switch that
   stops it (WO-cli-state).
+- `cctao config relocate`: move the user's legacy config to the Code Chi folder (Home config below).
 - `cctao import ruff [--rules <path>] [--dry-run | --restore]`: moves the project's ruff settings into the rule
   file, or puts them back (SPEC-engine-settings).
 - `cctao stats [--since <period>] [--json]`: the tokens saved, per repository and in total, from the savings log
@@ -138,7 +139,7 @@ A watch rule sets no code, whatever it came to, an absent or failed engine inclu
 it out of the lists `exit_code` reads (SPEC-report WO-report-5).
 
 **Output that cannot be written, every command** (ADR 0081). `cctao check`'s report is in WO-cli-3. Each other
-command (`rules`, `state`, `stats`, `help`, `--version`, `install`, `uninstall`, `import`, `baseline test`) writes
+command (`rules`, `state`, `config`, `stats`, `help`, `--version`, `install`, `uninstall`, `import`, `baseline test`) writes
 its stdout and flushes it too. When a write or the flush fails, it writes the same line,
 `cctao: cannot write the report: <error>`, to stderr, and exits 2 in place of the code it would have given. Its own
 codes (install's exit 1, say) are for its own failures; this one says only that its output was lost. What the
@@ -164,6 +165,49 @@ author and signer. Any of it can hold a terminal control sequence.
 - Tests: a finding `what`, an engine's stderr and a rule-file reason, each holding ESC, CR, BEL, DEL and U+009B, print
   escaped in text. In `--json` the same `what` holds no raw byte of ESC, CR, BEL, DEL or U+009B, and parses back to
   the string the engine gave.
+
+## Home config (1.3.x, ADR 0152)
+
+The user's config holds `state`, `savings_line` and the home settings under `[refusal_overrides]`. Tao owns their
+validation, defaults and precedence relative to environment variables. It uses `ccutillib`'s `config-file`
+feature with the absolute platform home as the directory and `cctao` as the product. It never searches the working
+folder or its parents for this file.
+
+- **Select one file.** Use `~/.code-chi/cctao.toml` (canonical). Only if absent, use `~/.config/cctao/config.toml`
+  (legacy). Here `~` stands for `HOME` or, on Windows, `USERPROFILE` (SPEC-platforms). With neither file, use the
+  defaults and show the canonical path as missing. With no absolute home, consult neither file; each command keeps
+  its no-home and relative-home behavior.
+- **Never merge.** Even an empty canonical file wins. A dangling link, a failed lookup other than absence, an
+  unreadable or invalid file, or a failed trust check is not a reason to try the other file. Apply the existing
+  error and trust rules to the selected file alone. Use that same path for reading, checking trust, reporting
+  settings and writing the state switch. Resolve links for trust, not for the name shown. Reading never creates
+  a config or its folders, rewrites either file or moves anything.
+- **Policy stays separate.** `--rules` still wins over `tao.toml` at the git top. `settings_win`, engine settings,
+  rules, exceptions, `[[override]]` and repository refusal settings stay with that policy. A repository cannot
+  grant home permissions, nor can a home config lift a repository refusal. JSON formats stay the same. No state
+  record or other tool's file moves.
+
+### `cctao config relocate`
+
+This is the only move. It takes no path, `--json` or other option. The usual `-h` and `--help` print help without
+acting. It requires an absolute platform home and checks no repository. It moves only the legacy file to the
+canonical name using `relocate_from`; it does not parse and reserialize the settings.
+
+- A destination entry, even a link or an identical copy, means conflict. Report an occupied destination even if
+  the source is missing. Never replace the destination, including when it appears during the move. On conflict,
+  leave both entries alone and tell the user to compare the paths and resolve the conflict by hand.
+- With the destination free, require a regular legacy file and ordinary folders below the home on both paths.
+  Create the destination folder if missing. A link or Windows reparse point is not a movable file or folder;
+  `config_through_link` authorizes a state edit, not moving a link or its target.
+- On success the destination holds the source bytes, including comments and formatting, and the legacy name is
+  gone. Print `relocated <legacy> to <canonical>` on stdout and exit 0.
+- Bad arguments, missing or relative home, missing source, unsafe path, conflict or I/O failure: exit 2, giving
+  the reason and fix on stderr. Name the affected paths when known. Keep the source if installation fails. If the
+  destination was installed but removing the source failed (`SourceRetained`), say which path is now active
+  (canonical) and which remains (legacy). Do not retry removal or roll back the installed file.
+- Tests use disposable homes. Cover neither file, either alone, both with different settings, invalid or untrusted
+  canonical with valid legacy, state edits and the path shown in text and JSON. Check that reads leave both paths
+  alone. Cover help, byte-for-byte relocation, occupied target, missing source, unsafe links and retained source.
 
 ## Each refusal cctao imposes has its own override (ADR 0141)
 Bob, through creator #15253: "every Code Chi tool-imposed rule that blocks an action needs a configuration override
@@ -192,8 +236,8 @@ sides, so the keys still meet (SPEC-report).
   - A refusal that guards a repository's own checks is set in that repository's rule file. This covers exceptions
     kept outside the rule file, code a repository could load, links, the command-line limit, counts that cannot be
     made, and engine set-up.
-  - A refusal that guards the user's home folder is set only in the user's own config, `~/.config/cctao/config.toml`
-    (the file that holds `state` and `savings_line`; WO-cli-state). A rule file that names such a setting under
+  - A refusal that guards the user's home folder is set only in the file selected under Home config above,
+    the one that holds `state` and `savings_line` (WO-cli-state). A rule file that names such a setting under
     `[refusal_overrides]` has a Problem at the key, since a repository must not turn off a guard on the user's home.
   - The user's config counts only from a trusted place: the home folder's variable (HOME; USERPROFILE on Windows) is
     set and absolute, and the config file, with links followed, lies outside the repository being checked. When
@@ -355,10 +399,10 @@ Bob's outside review (2026-12-02): "The local savings/telemetry file: an obvious
   - `installed`, the install record, written by `cctao install` and `cctao uninstall` alone (WO-cli-4);
   - `imports.jsonl`, the record of `cctao import ruff`, written whatever `state` says (SPEC-engine-settings).
   `cctao check` writes the first three. They are what "recording" means below.
-- **The off switch:** `state = false` in `~/.config/cctao/config.toml`, the file that holds `savings_line`
-  (SPEC-savings, The off switch). The default is true. Two commands set it, so nobody has to find the file:
-  - `cctao state off` writes `state = false`, and `cctao state on` writes `state = true`. Each makes the file and its
-    folder when missing, and keeps every other key and comment as written. A `state` that is not a bool is replaced,
+- **The off switch:** `state = false` in the selected user file (Home config). The default is true.
+  - `cctao state off` writes `state = false`, and `cctao state on` writes `state = true`. Both update the selected
+    file, even when it is the legacy file. Only when neither exists do they create the canonical file and any
+    missing folder. They keep every other key and comment as written. A `state` that is not a bool is replaced,
     and unknown keys are kept. A file that does not parse, or whose `state` is a table or a dotted key, is left as it
     is: exit 2, with the why and the fix "fix or remove <file>". A config that is a link, or not a regular file, or a
     folder on the way to it that is a link, is refused as every file cctao writes under the home folder is (WO-cli-5):
@@ -371,7 +415,7 @@ Bob's outside review (2026-12-02): "The local savings/telemetry file: an obvious
     reaches must still be a regular file, or a folder on the way. A dotfile manager's linked config can then be
     switched with the command.
   - Reading the config follows a link: `cctao check` and `cctao state` read a linked config, as a dotfile manager
-    leaves it, and only `cctao state off|on` refuses to write through it. The docs say so.
+    leaves it. Permission to write through the link for `state off|on` does not extend to `config relocate`.
   - Each prints one line, `recording off: cctao check writes nothing under <state folder>`, or `recording on`.
   - With recording off, `cctao check` writes nothing in the state folder and reads nothing from it: no savings log
     line, no telemetry line, no session keys. With no keys a run cannot be counted once per session, so nothing is
@@ -398,7 +442,8 @@ Bob's outside review (2026-12-02): "The local savings/telemetry file: an obvious
   - Text, in this order:
     - `state folder: <path>`;
     - `recording: on|off (turn off: cctao state off)` or `(turn on: cctao state on)`;
-    - `config: <path>` with `(missing: defaults)` when it is;
+    - `config: <path>` names the selected path as found, as does `config.path` in JSON. When neither file exists,
+      show the canonical path with `(missing: defaults)` in text;
     - `overrides: <setting>, ...` naming the user's config's settings in force in name order, or `overrides: none`
       with none (ADR 0144). `cctao state` checks no repository, so the config it reads is always trusted: with no
       home folder it shows no config, and with one that is not absolute it stops first (SPEC-platforms). So it has
@@ -520,8 +565,9 @@ Bob's outside review (2026-12-02): "The local savings/telemetry file: an obvious
 ## WO-cli-4: install and uninstall (one contract for ts, mr, cctao)
 As built since develop 950c9cd (Tao step 5 part 1, SPEC-rename): one name, no link.
 - `cctao install [--no-place] [--target claude,codex,cursor] [--mode skill] [--location local] [-y]`
-  - Placement: the real file is `cctao` in the user's XDG bin folder (`$HOME/.local/bin`), no root. Config
-    `$HOME/.config/cctao`, state `$HOME/.local/state/cctao` (it holds what install writes, the savings log, the
+  - Placement: the real file is `cctao` in the user's XDG bin folder (`$HOME/.local/bin`), no root. Install and
+    uninstall read the selected home config without moving it. State stays in `$HOME/.local/state/cctao`
+    (it holds what install writes, the savings log, the
     telemetry files of WO-cli-5 and each session's run keys, `sessions/<session>.keys`, SPEC-savings). On Windows the
     file is `cctao.exe` and `$HOME` is `%USERPROFILE%` (SPEC-platforms). Running from a package-manager prefix
     (`/opt/homebrew`, `/usr/local`; none on Windows) skips placement; `--no-place` forces that. Anything at the

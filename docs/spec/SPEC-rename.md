@@ -85,9 +85,10 @@ the names tm writes. Every hit is in the list above or is fixed. Kong reads the 
   `%USERPROFILE%\.local\bin`, and the PATH note (SPEC-platforms, ADR 0010).
 
 ## The state and config folders
-- `cctao` writes `~/.local/state/cctao/` and reads `~/.config/cctao/config.toml`. It never reads, moves or deletes
-  anything under the old `temperare` folders: tm never read the savings log or the telemetry files, so nothing is
-  lost to the program, and the old files stay where they are.
+- `cctao` writes `~/.local/state/cctao/`. The rename table records the config path at the rename. From 1.3.x,
+  `~/.code-chi/cctao.toml` takes precedence over `~/.config/cctao/config.toml` (SPEC-cli, Home config).
+  `cctao` never reads, moves or deletes anything under the old `temperare` folders: tm never read the savings log
+  or the telemetry files, so nothing is lost to the program, and the old files stay where they are.
 - On this Mac today (2026-11-27): `~/.config/temperare/` does not exist, and `~/.local/state/temperare/` holds
   `installed` and `savings.jsonl` (no telemetry: the installed 0.4.0 predates it). codeteam-jj's deck reads the last
   seven days of `<state>/temperare/savings.jsonl` (`deck/read_savings.py`); creator may move that file into

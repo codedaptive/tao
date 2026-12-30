@@ -111,9 +111,13 @@ second name and no link on any platform. The folders are the same under the home
 | What | macOS, Linux | Windows |
 |---|---|---|
 | the binary install places | `~/.local/bin/cctao` | `%USERPROFILE%\.local\bin\cctao.exe` |
-| config | `~/.config/cctao/config.toml` | `%USERPROFILE%\.config\cctao\config.toml` |
+| home config (SPEC-cli, Home config) | `~/.code-chi/cctao.toml` | `%USERPROFILE%\.code-chi\cctao.toml` |
+| legacy config, only if the first is absent | `~/.config/cctao/config.toml` | `%USERPROFILE%\.config\cctao\config.toml` |
 | state: the install record, the savings log, the telemetry files, each session's keys | `~/.local/state/cctao/` | `%USERPROFILE%\.local\state\cctao\` |
 | a harness's skill | `~/.claude/skills/cctao/SKILL.md`, and the same under `.codex` and `.grok` (ADR 0039, not built yet; `.cursor` until then) | `%USERPROFILE%\.claude\skills\cctao\SKILL.md`, and the same under `.codex` and `.grok` (`.cursor` until then) |
+
+`cctao config relocate` requires a set, absolute home on every platform. Otherwise it exits 2 before looking up
+any file. It uses the two config paths above, not the repository, `XDG_CONFIG_HOME` or `APPDATA`.
 
 The files in the state folder keep their names: `installed`, `savings.jsonl`, `telemetry/<root>.jsonl`,
 `sessions/<session>.keys`.

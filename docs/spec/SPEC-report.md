@@ -167,8 +167,9 @@ Takes engines' outcomes as `Vec<(rule id, rules::RuleOutcome)>`, handed in by cl
   file, so the same input gives the same report.
   - The file is named as cctao found it, not resolved (Coord-cli #18376). For the rule file this is the path the
     check's Problems and its `next:` line already name: `--rules` joined to the current folder as given, a `..`
-    kept, or `tao.toml` at the git top. For the user's config it is `.config/cctao/config.toml` under the home
-    folder's variable.
+    kept, or `tao.toml` at the git top. For the user's config it is the path selected under the home folder's
+    variable (SPEC-cli, Home config): `.code-chi/cctao.toml` or, on fallback, `.config/cctao/config.toml`.
+    Resolving links for trust does not change the name in the text or the JSON `file` field.
   - **Interface:** `report::OverrideInForce { setting: String, file: String }` (Debug, Clone, PartialEq, Eq,
     Serialize) is one entry. cli adds the list with `Report::with_overrides(self, Vec<OverrideInForce>) -> Report`,
     which sets `overrides_in_force` and changes nothing else.

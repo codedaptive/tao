@@ -83,19 +83,18 @@ USERPROFILE on Windows.
 - **The switch** (Bob, 2026-12-10: "Off by default"; "The on/off setting only decides whether the savings
   line is printed in the output; it never stops the recording"). The line is off by default. The first that applies
   decides: `CCTAO_TOKENS_SAVED=1` turns it on and `CCTAO_TOKENS_SAVED=0` off (any other value is ignored); then
-  `savings_line = true` or `false` in `~/.config/cctao/config.toml` under `$HOME`; then `CODETEAM_SESSION` set, not
-  empty and
-  plain (Once per session) turns it on, so codeteam's teams see no change; else off. `CCTAO_SESSION` names the
+  `savings_line = true` or `false` in the selected user file (SPEC-cli, Home config); then `CODETEAM_SESSION` set,
+  not empty and plain (Once per session) turns it on, so codeteam's teams see no change; else off. `CCTAO_SESSION` names the
   session and never turns the line on, so a user who sets it still has the line off by default. It
-  decides the line alone; `saved`, the log and `cctao stats` are the same either way. A missing file or no HOME is the
-  default. A file
-  that does not parse, or an unknown key, gives one stderr line (`cctao: ignoring ~/.config/cctao/config.toml:
-  <why>`) and the default, so a user whose switch is ignored can see why; it never changes the exit code. Since
+  decides the line alone; `saved`, the log and `cctao stats` are the same either way. No home or neither file means
+  the default. An unreadable file, bad TOML or an unknown top-level key gives one stderr line,
+  `cctao: ignoring <file>: <why>`, and the default. Name the selected file (`~/.code-chi/cctao.toml` or
+  `~/.config/cctao/config.toml`), not the other candidate. The warning never changes the exit code. Since
   milestone tao 10 (ADR 0013) the file also holds `state`, the switch for everything `cctao check` records. The
   config is read, and a bad file reported, on every check that would record (a home folder set, a report printed),
   whatever K is, since telemetry is written with K = 0 too (SPEC-cli WO-cli-state). That is the same in text and
   under `--json`: stderr never touches the JSON on stdout. `cctao state off` and `cctao state on` write the file,
-  keeping every other key; nothing else in cctao writes it.
+  keeping every other key. Only `cctao config relocate` moves it, without changing its contents.
 - **The log.** Each `cctao check` report with K ≥ 1 (so none at exit 2, as for the line), text or JSON,
   whatever the line's switch says, with or without a session, unless recording is off (`state = false`, the user's
   switch for everything cctao keeps, SPEC-cli WO-cli-state), appends one line to
@@ -112,7 +111,7 @@ USERPROFILE on Windows.
   WO-cli-state, The bound).
 - **The help.** `cctao help` gains a short paragraph: each check estimates the tokens saved against the raw output
   of the engines it ran, at characters / 4, an upper bound against reading that output whole; the line is off by
-  default and `CCTAO_TOKENS_SAVED=1` or `savings_line = true` in `~/.config/cctao/config.toml` prints it; the JSON
+  default and `CCTAO_TOKENS_SAVED=1` or `savings_line = true` in the selected home config prints it; the JSON
   `saved` is always there; each such check appends to `~/.local/state/cctao/savings.jsonl`, and `cctao stats` sums
   it; `cctao state` shows what cctao keeps, and `cctao state off` stops it.
 - **The installed skill text** (`skill_text`) names the line as an estimate that appears only when switched on, and

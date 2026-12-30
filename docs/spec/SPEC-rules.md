@@ -63,7 +63,7 @@ expires = "2027-03-31"           # required: the last day it holds, in UTC (Tao 
   `ast_grep_rule_through_links` (ADR 0146; SPEC-engines, ast-grep check path). A key that names a setting of the user's config
   (`records_through_links`, `install_record_through_links`, `config_through_link`) is a Problem at the key: what
   "`<key>` guards the user's home folder, so a rule file cannot set it", fix "Set it under [refusal_overrides] in
-  your own ~/.config/cctao/config.toml, or remove it here." Any other key is a Problem at the key: what "unknown key
+  your own config (see cctao state), or remove it here." Any other key is a Problem at the key: what "unknown key
   `<key>` in [refusal_overrides]", fix "Remove it." A value other than `true` or `false` is a Problem at the value,
   beside the key's own, so such a value under a home setting or an unknown key gives two Problems.
   `RuleFile::refusal_overrides() -> Vec<String>` gives the settings set to `true`, in name order.
