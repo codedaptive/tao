@@ -2,7 +2,8 @@ use super::gather_state::gather_state;
 use super::json_controls::json_controls;
 use super::write_usage_error::write_usage_error;
 use crate::args::StateArgs;
-use crate::home_files::{config_path, read_user_config, write_state_switch};
+use crate::home_files::{write_state_switch, ConfigSelection};
+use crate::refusal_overrides::RefusalOverrides;
 use crate::output::{state_json, state_text};
 use crate::{InstallPaths, UsageError};
 use engines::HOME_VAR;
@@ -26,12 +27,10 @@ fn state_body(
     out: &mut dyn Write,
     err: &mut dyn Write,
 ) -> u8 {
-    let home = home.filter(|home| !home.as_os_str().is_empty());
+    let (selection, config) = super::read_overrides::read_overrides(files, home, &[], err);
     match *args {
         StateArgs::Show { json } => {
-            let config = read_user_config(home.filter(|home| home.is_absolute()));
-            let overrides = super::read_overrides::read_overrides(files, home, &config, &[], err).unwrap_or_default();
-            let facts = gather_state(home, files, &overrides);
+            let facts = gather_state(home, files, selection, config);
             if json {
                 let value = state_json(&facts);
                 let fields = [
@@ -44,8 +43,10 @@ fn state_body(
             }
             0
         }
-        StateArgs::Set { on } => match home {
-            Some(home) => set_recording(files, home, on, out, err),
+        StateArgs::Set { on } => match home.zip(selection) {
+            Some((home, selected)) => {
+                set_recording(files, home, &selected, on, &config.unwrap_or_default().overrides, out, err)
+            },
             None => usage_error(
                 err,
                 format!("{HOME_VAR} is not set"),
@@ -55,13 +56,19 @@ fn state_body(
     }
 }
 
-fn set_recording(files: &dyn ports::Files, home: &Path, on: bool, out: &mut dyn Write, err: &mut dyn Write) -> u8 {
-    let config = read_user_config(Some(home).filter(|home| home.is_absolute()));
-    let overrides = super::read_overrides::read_overrides(files, Some(home), &config, &[], err).unwrap_or_default();
-    if let Err((stopped_at, why)) = write_state_switch(files, home, on, &overrides) {
+fn set_recording(
+    files: &dyn ports::Files,
+    home: &Path,
+    selected: &ConfigSelection,
+    on: bool,
+    overrides: &RefusalOverrides,
+    out: &mut dyn Write,
+    err: &mut dyn Write,
+) -> u8 {
+    if let Err((stopped_at, why)) = write_state_switch(files, home, selected, on, overrides) {
         return usage_error(
             err,
-            format!("cannot set state in {}: {why}", config_path(home).display()),
+            format!("cannot set state in {}: {why}", selected.path.display()),
             format!("fix or remove {}", stopped_at.display()),
         );
     }

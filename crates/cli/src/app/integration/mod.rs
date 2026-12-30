@@ -1,5 +1,7 @@
 mod availability_at_tests;
 mod canonical_folder_tests;
+mod config_relocate_tests;
+mod home_config_selection_tests;
 mod version_at_tests;
 mod rule_availability_at_tests;
 // The report's engines cut to `engine` and `version`, shared with the validation and world targets.

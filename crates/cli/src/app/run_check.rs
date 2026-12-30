@@ -19,7 +19,7 @@ use super::write_newer_warnings::write_newer_warnings;
 use super::write_problems::write_problems;
 use super::{BaseError, CheckWorld};
 use crate::home_files::{
-    append_savings_log, append_session_keys, pick_session, read_user_config, savings_line_on, TelemetryRun,
+    append_savings_log, append_session_keys, pick_session, savings_line_on, TelemetryRun,
 };
 use crate::{check_json, exit_code, failed_tails, next_step, savings_log_line, CheckArgs, UsageError};
 use engines::NotAvailableCause;
@@ -63,7 +63,9 @@ fn check_body(args: &CheckArgs, cwd: &Path, world: &CheckWorld, out: &mut dyn Wr
     let checked = (world.run_rules)(&rf, &repo, &only, base.as_ref().map(|(_, oid)| oid.as_str()));
     let folder = cwd.join(&rf.folder);
     let home = (world.home)();
-    let config = read_user_config(home.as_deref());
+    let repos = top.map_or_else(|_| vec![cwd.to_path_buf(), folder.clone()], |top| vec![top]);
+    let mut warnings = Vec::new();
+    let (selection, config) = read_overrides(world.files, home.as_deref(), &repos, &mut warnings);
     let recording = config.as_ref().map_or(true, |config| config.state);
     let session = pick_session(world.env).filter(|_| recording);
     let (counts, keys) = session_counts(&checked.runs, &rf, &folder, home.as_deref(), session.as_deref(), recording);
@@ -98,12 +100,14 @@ fn check_body(args: &CheckArgs, cwd: &Path, world: &CheckWorld, out: &mut dyn Wr
     if let Some(line) = not_read {
         let _ = writeln!(err, "{line}");
     }
-    if let Err(why) = &config {
-        let _ = writeln!(err, "cctao: ignoring ~/.config/cctao/config.toml: {why}");
+    let file = selection.as_ref().map(|selected| selected.path.as_path());
+    if let (Some(file), Err(why)) = (file, &config) {
+        let _ = writeln!(err, "cctao: ignoring {}: {why}", file.display());
     }
-    let repos = top.map_or_else(|_| vec![cwd.to_path_buf(), folder.clone()], |top| vec![top]);
-    let overrides = read_overrides(world.files, home.as_deref(), &config, &repos, err);
-    report = report.with_overrides(overrides_in_force(rf.refusal_overrides(), &path, &overrides, home.as_deref()));
+    let _ = err.write_all(&warnings);
+    let savings_line = config.as_ref().ok().and_then(|config| config.savings_line);
+    let overrides = config.map(|config| config.overrides);
+    report = report.with_overrides(overrides_in_force(rf.refusal_overrides(), &path, &overrides, file));
     let overrides = overrides.unwrap_or_default();
     let exit = exit_code(&report);
     let pairs: Vec<_> = report.not_available.iter().map(|na| (na, causes.get(&na.rule).copied())).collect();
@@ -119,8 +123,7 @@ fn check_body(args: &CheckArgs, cwd: &Path, world: &CheckWorld, out: &mut dyn Wr
         write_check_json(check_json(&report, exit, &next), &counts, out)
     } else {
         let body = format!("{}{}next: {next}\n", report::render_text(&report), failed_tails(&report));
-        let line_on = savings_line_on(world.env, config.as_ref().ok().and_then(|config| config.savings_line));
-        write_check_text(&body, &counts, line_on, out)
+        write_check_text(&body, &counts, savings_line_on(world.env, savings_line), out)
     };
     let Ok(savings) = savings else { return 2 };
     if out.flush().is_err() {

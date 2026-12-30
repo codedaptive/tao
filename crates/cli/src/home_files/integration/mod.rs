@@ -3,7 +3,10 @@ mod append_savings_log_tests;
 mod append_session_keys_tests;
 mod append_telemetry_line_tests;
 mod ensure_folder_tests;
+#[cfg(unix)]
 mod folder_link;
+#[cfg(windows)]
+pub(crate) mod folder_link;
 mod follow_file_tests;
 mod follow_folders_tests;
 mod open_looked_tests;

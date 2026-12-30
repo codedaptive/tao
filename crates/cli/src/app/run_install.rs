@@ -3,7 +3,6 @@ use std::path::Path;
 
 use engines::HOME_VAR;
 
-use crate::home_files::read_user_config;
 use crate::install::{
     apply_install, check_record, choose_targets, detect_harnesses, look_folder, make_dirs, open_record, parse_record,
     plan_install, read_record_text, record_text, unrecordable_path, FolderLook,
@@ -37,10 +36,8 @@ pub(crate) fn run_install_with(
     out: &mut dyn Write,
     err: &mut dyn Write,
 ) -> u8 {
-    let config = read_user_config(Some(host.home.as_path()).filter(|home| home.is_absolute()));
-    let overrides =
-        super::read_overrides::read_overrides(files, Some(&host.home), &config, &[], err).unwrap_or_default();
-    let through_links = overrides.has(rules::HomeSetting::InstallRecordThroughLinks);
+    let (_, config) = super::read_overrides::read_overrides(files, Some(&host.home), &[], err);
+    let through_links = config.unwrap_or_default().overrides.has(rules::HomeSetting::InstallRecordThroughLinks);
     let mut paths = InstallPaths::under(&host.home);
     let detected = detect_harnesses(&host.home);
     let (targets, mut notes) = match choose_targets(args, &detected, host.interactive, pick) {

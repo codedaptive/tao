@@ -11,7 +11,7 @@ pub(super) fn folder_link(target: &Path, link: &Path) {
 }
 
 #[cfg(windows)]
-pub(super) fn folder_link(target: &Path, link: &Path) {
+pub(crate) fn folder_link(target: &Path, link: &Path) {
     use std::path::PathBuf;
     let native = |path: &Path| path.components().collect::<PathBuf>().into_os_string();
     let args = vec!["/C".into(), "mklink".into(), "/J".into(), native(link), native(target)];

@@ -14,6 +14,7 @@ const COMMANDS: &[(&str, fn(&[String]) -> Result<Command, UsageError>)] = &[
     ("install", |rest| parse_install_args(rest).map(Command::Install)),
     ("uninstall", |rest| alone("uninstall", Command::Uninstall, rest)),
     ("state", |rest| parse_state_args(rest).map(Command::State)),
+    ("config", parse_config),
     ("stats", |rest| parse_stats_args(rest).map(Command::Stats)),
     ("import", |rest| parse_import_args(rest).map(Command::Import)),
     ("help", |rest| alone("help", Command::Help, rest)),
@@ -44,6 +45,15 @@ pub fn parse_args(args: &[String]) -> Result<Command, UsageError> {
         }),
         None => Ok(command),
     }
+}
+
+fn parse_config(rest: &[String]) -> Result<Command, UsageError> {
+    let what = match rest {
+        [word, tail @ ..] if word == "relocate" => return alone("config relocate", Command::ConfigRelocate, tail),
+        [word, ..] => format!("unknown config subcommand '{word}'"),
+        [] => "cctao config needs a subcommand".to_string(),
+    };
+    Err(UsageError { what, fix: "Run cctao config relocate.".to_string() })
 }
 
 fn alone(word: &str, command: Command, rest: &[String]) -> Result<Command, UsageError> {

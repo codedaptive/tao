@@ -47,7 +47,7 @@ fn run_check_reports_rules_with_no_files() {
         let files = ports_fakes::FakeFiles::new();
         let clock = ports_fakes::FakeClock::new(0);
         let w = CheckWorld {
-            read: &read, run_rules: &runs,
+            toplevel: &|_| Ok(PathBuf::from("/repo")), read: &read, run_rules: &runs,
             build_report: &|r, o, b, n, c| report::build_report_with_no_files_checked(
                 r, o, b, n, c, &report::ReportPorts { repo: &repo, files: &files, clock: &clock },
             ),

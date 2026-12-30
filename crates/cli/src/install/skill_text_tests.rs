@@ -19,6 +19,7 @@ fn teaches_the_commands_as_cctao() {
         "`cctao check [--base <rev> [--added-lines]]",
         "`cctao rules",
         "tao.toml",
+        "`cctao config relocate`",
         "- `cctao stats [--since <period>] [--json]`: ",
         "- `cctao import ruff [--dry-run | --restore]`: ",
     ] {
@@ -70,6 +71,7 @@ fn tokens_saved_names_what_an_agent_acts_on() {
     for token in [
         "off by default",
         "`CCTAO_TOKENS_SAVED=1`",
+        "`savings_line = true` in `~/.code-chi/cctao.toml`",
         "`savings_line = true` in `~/.config/cctao/config.toml`",
         "`saved`",
         "`~/.local/state/cctao/savings.jsonl`",

@@ -4,9 +4,8 @@ use super::gather_log_facts::log_facts;
 use super::inspect_entry::inspect_entry;
 use super::look::look;
 use super::look_folders::look_folders;
-use crate::home_files::{config_path, follow_file, read_user_config, StateBound, SESSIONS_FOLDERS};
+use crate::home_files::{follow_file, ConfigSelection, ConfigSource, StateBound, UserConfig, SESSIONS_FOLDERS};
 use crate::output::{Entry, KeptFacts, KeysFacts, LogFacts, Seen, StateFacts};
-use crate::refusal_overrides::RefusalOverrides;
 use crate::InstallPaths;
 use engines::HOME_VAR;
 use rules::HomeSetting::{self, InstallRecordThroughLinks, RecordsThroughLinks};
@@ -19,13 +18,20 @@ const TELEMETRY_FOLDERS: [&str; 4] = [".local", "state", "cctao", "telemetry"];
 pub(crate) fn gather_state(
     home: Option<&Path>,
     files: &dyn ports::Files,
-    overrides: &RefusalOverrides,
+    selection: Option<ConfigSelection>,
+    config: Result<UserConfig, String>,
 ) -> StateFacts {
-    let kept = home.filter(|home| !home.as_os_str().is_empty()).map(|home| kept_facts(home, files, overrides));
+    let kept = home.zip(selection).map(|(home, selected)| kept_facts(home, files, selected, config));
     StateFacts { home_var: HOME_VAR, bound: StateBound::DEFAULT, kept }
 }
 
-fn kept_facts(home: &Path, files: &dyn ports::Files, overrides: &RefusalOverrides) -> KeptFacts {
+fn kept_facts(
+    home: &Path,
+    files: &dyn ports::Files,
+    selected: ConfigSelection,
+    config: Result<UserConfig, String>,
+) -> KeptFacts {
+    let overrides = config.as_ref().map(|config| config.overrides).unwrap_or_default();
     let paths = InstallPaths::under(home);
     let state = &SESSIONS_FOLDERS[..3];
     let records = overrides.has(RecordsThroughLinks);
@@ -33,18 +39,17 @@ fn kept_facts(home: &Path, files: &dyn ports::Files, overrides: &RefusalOverride
     let installed = look_folders(home, state, install, Some(InstallRecordThroughLinks));
     let folder = if records && !install { look_folders(home, state, true, None) } else { installed.clone() };
     let logs = if records { folder.clone() } else { look_folders(home, state, false, Some(RecordsThroughLinks)) };
-    let config = config_path(home);
-    let user_config = read_user_config(Some(home));
-    let config_seen = match &user_config {
-        Err(why) => Seen::NotRead(why.clone()),
-        Ok(_) if fs::metadata(&config).is_ok() => Seen::Read(()),
-        Ok(_) => Seen::Missing,
+    let recording = config.as_ref().map_or(true, |config| config.state);
+    let config_seen = match config {
+        Err(why) => Seen::NotRead(why),
+        Ok(_) if matches!(selected.source, Ok(ConfigSource::Missing)) => Seen::Missing,
+        Ok(_) => Seen::Read(()),
     };
     let telemetry = paths.state_dir.join("telemetry");
     let imports = paths.state_dir.join("imports.jsonl");
     KeptFacts {
-        recording: user_config.map_or(true, |config| config.state),
-        config: Entry { path: config, seen: config_seen },
+        recording,
+        config: Entry { path: selected.path, seen: config_seen },
         overrides: overrides.in_force().into_iter().map(String::from).collect(),
         savings: Entry {
             seen: carry(logs.clone(), |dir| record_log(home, state, &dir.join("savings.jsonl"), records)),

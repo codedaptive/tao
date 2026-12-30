@@ -1,6 +1,6 @@
 // codechi:test zit
 
-use crate::home_files::write_state_switch;
+use crate::home_files::{select_user_config, write_state_switch, ConfigSelection};
 use crate::refusal_overrides::RefusalOverrides;
 use rules::HomeSetting;
 use std::fs;
@@ -17,6 +17,9 @@ impl Home {
     }
     fn config(&self) -> PathBuf {
         self.0.join(".config/cctao/config.toml")
+    }
+    fn selection(&self) -> ConfigSelection {
+        select_user_config(Some(&self.0)).unwrap()
     }
 }
 impl Drop for Home {
@@ -35,7 +38,7 @@ fn write_state_switch_refuses_folder_and_invalid_utf8() {
         } else {
             fs::write(&path, b"\xff").unwrap();
         }
-        let (failed_path, _) = write_state_switch(&host::Disk, &home.0, true, &RefusalOverrides::default()).unwrap_err();
+        let (failed_path, _) = write_state_switch(&host::Disk, &home.0, &home.selection(),true, &RefusalOverrides::default()).unwrap_err();
         assert_eq!(failed_path, path, "{name}");
         if folder {
             assert!(path.is_dir(), "{name}");
@@ -57,14 +60,17 @@ fn write_state_switch_sets_new_mode_and_keeps_existing_mode() {
         ("setuid config", Some(0o4600), 0o600),
     ] {
         let home = Home::new();
-        let path = home.config();
+        let path = match starting_mode {
+            Some(_) => home.config(),
+            None => home.0.join(".code-chi/cctao.toml"),
+        };
         if let Some(mode) = starting_mode {
             fs::create_dir_all(path.parent().unwrap()).unwrap();
             fs::write(&path, b"state = false\n").unwrap();
             fs::set_permissions(&path, fs::Permissions::from_mode(mode)).unwrap();
             assert_eq!(fs::metadata(&path).unwrap().permissions().mode() & 0o7777, mode, "{name}");
         }
-        assert_eq!(write_state_switch(&host::Disk, &home.0, true, &RefusalOverrides::default()).unwrap(), path, "{name}");
+        assert_eq!(write_state_switch(&host::Disk, &home.0, &home.selection(),true, &RefusalOverrides::default()).unwrap(), path, "{name}");
         let mode = fs::metadata(&path).unwrap().permissions().mode();
         assert_eq!(mode & 0o777, expected_mode, "{name}");
         assert_eq!(mode & 0o7000, 0, "{name}");
@@ -88,7 +94,7 @@ fn write_state_switch_reports_temporary_write_failure_at_config_path() {
         fs::set_permissions(folder, fs::Permissions::from_mode(0o755)).unwrap();
         panic!("the folder's mode bits did not refuse a write (root?), so this case cannot run");
     }
-    let result = write_state_switch(&host::Disk, &home.0, true, &RefusalOverrides::default());
+    let result = write_state_switch(&host::Disk, &home.0, &home.selection(),true, &RefusalOverrides::default());
     fs::set_permissions(folder, fs::Permissions::from_mode(0o755)).unwrap();
     let (failed_path, _) = result.unwrap_err();
     assert_eq!(failed_path, path);
@@ -103,11 +109,11 @@ macro_rules! folder_link_cases {
             let target = Home::new();
             let link = home.0.join($linked);
             fs::create_dir_all(link.parent().unwrap()).unwrap();
-            let reached = if $linked == ".config" {
-                target.0.join("cctao/config.toml")
-            } else {
-                target.0.join("config.toml")
-            };
+            let reached = target.0.join(match $linked {
+                ".config" => "cctao/config.toml",
+                ".code-chi" => "cctao.toml",
+                _ => "config.toml",
+            });
             if !$missing {
                 fs::create_dir_all(reached.parent().unwrap()).unwrap();
                 fs::write(&reached, if $on { "state = false # kept\nsavings_line = false\n" } else { "state = true # kept\nsavings_line = false\n" }).unwrap();
@@ -115,9 +121,9 @@ macro_rules! folder_link_cases {
             super::folder_link::folder_link(&target.0, &link);
             let mut overrides = RefusalOverrides::default();
             if $enabled { overrides.set(HomeSetting::ConfigThroughLink); }
-            let result = write_state_switch(&host::Disk, &home.0, $on, &overrides);
+            let result = write_state_switch(&host::Disk, &home.0, &home.selection(),$on, &overrides);
             if $enabled {
-                assert_eq!(result.unwrap(), fs::canonicalize(reached.parent().unwrap()).unwrap().join("config.toml"));
+                assert_eq!(result.unwrap(), fs::canonicalize(&reached).unwrap());
                 let expected = if $missing {
                     "state = false\n"
                 } else if $on {
@@ -130,7 +136,11 @@ macro_rules! folder_link_cases {
                 let (failed, why) = result.unwrap_err();
                 assert_eq!(failed, link);
                 assert!(why.ends_with(" (override: config_through_link)"), "{why}");
-                assert_eq!(fs::read_to_string(&reached).unwrap(), "state = true # kept\nsavings_line = false\n");
+                if $missing {
+                    assert!(!reached.exists());
+                } else {
+                    assert_eq!(fs::read_to_string(&reached).unwrap(), "state = true # kept\nsavings_line = false\n");
+                }
             }
             assert!(fs::symlink_metadata(&link).unwrap().file_type().is_symlink());
         }
@@ -142,18 +152,19 @@ folder_link_cases!(
     (write_state_switch_cctao_folder_refused, ".config/cctao", false, false, false),
     (write_state_switch_config_folder_off, ".config", true, false, false),
     (write_state_switch_cctao_folder_on, ".config/cctao", true, true, false),
-    (write_state_switch_config_folder_missing_config, ".config", true, false, true),
-    (write_state_switch_cctao_folder_missing_config, ".config/cctao", true, false, true),
+    (write_state_switch_code_chi_folder_refused, ".code-chi", false, false, true),
+    (write_state_switch_code_chi_folder_missing_config, ".code-chi", true, false, true),
+    (write_state_switch_code_chi_folder_on, ".code-chi", true, true, false),
 );
 
 #[cfg(unix)]
 macro_rules! file_link_cases {
-    ($(($name:ident, $kind:literal, $enabled:literal, $on:literal, $readonly:literal)),+ $(,)?) => {$ (
+    ($(($name:ident, $entry:literal, $kind:literal, $enabled:literal, $on:literal, $readonly:literal)),+ $(,)?) => {$ (
         #[test]
         fn $name() {
             let home = Home::new();
             let target_home = Home::new();
-            let path = home.config();
+            let path = home.0.join($entry);
             fs::create_dir_all(path.parent().unwrap()).unwrap();
             let target = target_home.0.join("target");
             match $kind {
@@ -167,7 +178,7 @@ macro_rules! file_link_cases {
             if $readonly { fs::set_permissions(path.parent().unwrap(), fs::Permissions::from_mode(0o555)).unwrap(); }
             let mut overrides = RefusalOverrides::default();
             if $enabled { overrides.set(HomeSetting::ConfigThroughLink); }
-            let result = write_state_switch(&host::Disk, &home.0, $on, &overrides);
+            let result = write_state_switch(&host::Disk, &home.0, &home.selection(),$on, &overrides);
             if $readonly { fs::set_permissions(path.parent().unwrap(), fs::Permissions::from_mode(0o755)).unwrap(); }
             if !$enabled {
                 let (failed, why) = result.unwrap_err();
@@ -195,11 +206,13 @@ macro_rules! file_link_cases {
 
 #[cfg(unix)]
 file_link_cases!(
-    (write_state_switch_file_link_refused, "file", false, false, false),
-    (write_state_switch_file_link_off, "file", true, false, true),
-    (write_state_switch_file_link_on, "file", true, true, false),
-    (write_state_switch_file_link_dangling, "missing", true, false, false),
-    (write_state_switch_file_link_to_folder, "folder", true, false, false),
+    (write_state_switch_file_link_refused, ".config/cctao/config.toml", "file", false, false, false),
+    (write_state_switch_file_link_off, ".config/cctao/config.toml", "file", true, false, true),
+    (write_state_switch_file_link_on, ".config/cctao/config.toml", "file", true, true, false),
+    (write_state_switch_file_link_dangling, ".config/cctao/config.toml", "missing", true, false, false),
+    (write_state_switch_file_link_to_folder, ".config/cctao/config.toml", "folder", true, false, false),
+    (write_state_switch_code_chi_file_link_refused, ".code-chi/cctao.toml", "file", false, false, false),
+    (write_state_switch_code_chi_file_link_on, ".code-chi/cctao.toml", "file", true, true, false),
 );
 
 macro_rules! wrong_kind_cases {
@@ -211,7 +224,7 @@ macro_rules! wrong_kind_cases {
             fs::create_dir_all(path.parent().unwrap()).unwrap();
             if $entry == ".config" { fs::write(&path, "keep").unwrap(); }
             else { fs::create_dir(&path).unwrap(); }
-            let (failed, why) = write_state_switch(&host::Disk, &home.0, false, &RefusalOverrides::default()).unwrap_err();
+            let (failed, why) = write_state_switch(&host::Disk, &home.0, &home.selection(),false, &RefusalOverrides::default()).unwrap_err();
             assert_eq!(failed, path);
             let expected: fn(&std::path::Path) -> String = $why;
             assert_eq!(why, expected(&path));
@@ -222,6 +235,7 @@ macro_rules! wrong_kind_cases {
 wrong_kind_cases!(
     (write_state_switch_config_is_folder, ".config/cctao/config.toml", |_| "is not a file".to_string()),
     (write_state_switch_config_folder_is_file, ".config", |path| format!("{} is not where cctao writes under HOME", path.display())),
+    (write_state_switch_code_chi_config_is_folder, ".code-chi/cctao.toml", |_| "is not a file".to_string()),
 );
 
 #[cfg(unix)]
@@ -235,7 +249,7 @@ fn write_state_switch_cctao_folder_link_to_file() {
     std::os::unix::fs::symlink(&target, &link).unwrap();
     let mut overrides = RefusalOverrides::default();
     overrides.set(HomeSetting::ConfigThroughLink);
-    let (failed, why) = write_state_switch(&host::Disk, &home.0, false, &overrides).unwrap_err();
+    let (failed, why) = write_state_switch(&host::Disk, &home.0, &home.selection(),false, &overrides).unwrap_err();
     assert_eq!(failed, link);
     assert_eq!(why, "is not a folder");
     assert_eq!(fs::read_to_string(&target).unwrap(), "keep");

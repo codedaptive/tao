@@ -88,7 +88,11 @@ fn state_show_reads_home_without_writing() {
         #[cfg(unix)]
         let outside = Home::new();
         let state = joined_parts(&home.0, ".local/state/cctao");
-        let config = home.0.join(".config").join("cctao").join("config.toml");
+        let config = if case == "off" {
+            joined_parts(&home.0, ".config/cctao/config.toml")
+        } else {
+            joined_parts(&home.0, ".code-chi/cctao.toml")
+        };
         if case == "populated" {
             home.write(".local/state/cctao/savings.jsonl", concat!(
                 "{\"time\":\"2024-01-01\",\"folder\":\"/first\"}\n",

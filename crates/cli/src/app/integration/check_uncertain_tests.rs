@@ -55,7 +55,7 @@ fn run_check_renders_head_uncertainty_without_changing_exit() {
         let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| checked(head(true));
         let clean_runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| checked(head(false));
         let w = CheckWorld {
-            files: &files, read: &read, env: &|_| None,
+            files: &files, toplevel: &|_| Ok(PathBuf::from("/repo")), read: &read, env: &|_| None,
             rev_parse: &|_, _| Ok(Oid::parse(HEX)), approvals: &|_, _, _, _| Ok(ApprovalCheck::default()),
             run_rules: &runs, run_rules_at_base: &at_base,
             build_report: &|r, o, b, n, c| report::build_report_with_no_files_checked(r, o, b, n, c, &ports),

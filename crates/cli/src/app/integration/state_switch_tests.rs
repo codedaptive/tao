@@ -113,6 +113,46 @@ fn state_switch_preserves_config_bytes_except_the_state_value() {
 }
 
 #[test]
+fn state_switch_updates_selected_canonical_without_changing_legacy() {
+    let home = Home::new();
+    let canonical = home.0.join(".code-chi/cctao.toml");
+    fs::create_dir_all(canonical.parent().unwrap()).unwrap();
+    let original = "# keep\nstate = true  # recording\nsavings_line = false\n";
+    fs::write(&canonical, original).unwrap();
+    let legacy = home.config("state = true\n# legacy stays\n");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&canonical, fs::Permissions::from_mode(0o640)).unwrap();
+    }
+    let cwd = Home::new();
+    let (code, _, err) = super::home_config_selection_tests::command(crate::Home::Absolute(home.0.clone()), &cwd.0, &["state", "off"]);
+    assert_eq!((code, err.as_str()), (0, ""));
+    assert_eq!(fs::read(&canonical).unwrap(), b"# keep\nstate = false  # recording\nsavings_line = false\n");
+    assert_eq!(fs::read(legacy).unwrap(), b"state = true\n# legacy stays\n");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        assert_eq!(fs::metadata(canonical).unwrap().permissions().mode() & 0o777, 0o640);
+    }
+}
+
+#[test]
+fn state_switch_refuses_invalid_canonical_instead_of_editing_legacy() {
+    let home = Home::new();
+    let canonical = home.0.join(".code-chi/cctao.toml");
+    fs::create_dir_all(canonical.parent().unwrap()).unwrap();
+    fs::write(&canonical, b"state = [invalid\n").unwrap();
+    let legacy = home.config("state = true\n");
+    let cwd = Home::new();
+    let (code, _, err) = super::home_config_selection_tests::command(crate::Home::Absolute(home.0.clone()), &cwd.0, &["state", "off"]);
+    assert_eq!(code, 2);
+    assert!(err.contains(canonical.to_str().unwrap()), "{err}");
+    assert_eq!(fs::read(canonical).unwrap(), b"state = [invalid\n");
+    assert_eq!(fs::read(legacy).unwrap(), b"state = true\n");
+}
+
+#[test]
 fn state_switch_keeps_disk_change_when_stdout_fails() {
     let home = Home::new();
     let path = home.config("  state = true   # keep\nsavings_line = false\n");
@@ -166,7 +206,7 @@ run_state_link_cases!(
 fn state_switch_names_a_linked_folder_without_writing_through_it() {
     use program_path::joined_parts;
 
-    for linked in [".config", ".config/cctao"] {
+    for linked in [".code-chi"] {
         let home = Home::new();
         let target = Home::new();
         let path = joined_parts(&home.0, linked);
@@ -177,7 +217,7 @@ fn state_switch_names_a_linked_folder_without_writing_through_it() {
         assert_eq!(code, 2, "{linked}");
         assert!(err.contains(&format!("fix or remove {}", path.display())), "{linked}: {err}");
         assert!(err.contains("(override: config_through_link)"), "{linked}: {err}");
-        assert!(!err.contains(&format!("fix or remove {}", joined_parts(&home.0, ".config/cctao/config.toml").display())), "{linked}: {err}");
+        assert!(!err.contains(&format!("fix or remove {}", joined_parts(&home.0, ".code-chi/cctao.toml").display())), "{linked}: {err}");
         assert_eq!(fs::read_dir(&target.0).unwrap().count(), 0, "{linked}");
     }
 }

@@ -133,6 +133,7 @@ mod run_baseline_test;
 mod run_case;
 mod run_change_case;
 mod run_check;
+mod run_config_relocate;
 mod run_import;
 mod run_install;
 mod run_key;
@@ -340,6 +341,8 @@ mod run_baseline_test_tests;
 mod run_case_tests;
 #[cfg(test)]
 mod run_check_tests;
+#[cfg(test)]
+mod run_config_relocate_tests;
 #[cfg(test)]
 mod run_import_tests;
 #[cfg(test)]
