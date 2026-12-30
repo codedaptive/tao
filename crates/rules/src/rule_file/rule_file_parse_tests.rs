@@ -375,7 +375,7 @@ fn parse_refusal_overrides_cases() {
                 line: 3,
                 col: 1,
                 what: "`records_through_links` guards the user's home folder, so a rule file cannot set it".into(),
-                fix: "Set it under [refusal_overrides] in your own ~/.config/cctao/config.toml, or remove it here.".into(),
+                fix: "Set it under [refusal_overrides] in your own config (see cctao state), or remove it here.".into(),
             }]),
         ),
     ];
