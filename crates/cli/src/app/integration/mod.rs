@@ -50,6 +50,8 @@ mod state_bound_tests;
 // Windows needs admin rights or developer mode to create a file symlink.
 #[cfg(unix)]
 mod state_link_check_tests;
+#[cfg(windows)]
+mod state_link_read_windows_tests;
 mod state_show_tests;
 mod state_dispatch_tests;
 mod state_switch_tests;
