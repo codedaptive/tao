@@ -5,6 +5,7 @@ use std::path::Path;
 #[test]
 fn absent_home() {
     for (name, home) in [("unset", None), ("empty", Some(Path::new("")))] {
-        assert!(gather_state(home, &ports_fakes::FakeFiles::new(), &crate::refusal_overrides::RefusalOverrides::default()).kept.is_none(), "{name}");
+        let facts = gather_state(home, &ports_fakes::FakeFiles::new(), None, Ok(Default::default()));
+        assert!(facts.kept.is_none(), "{name}");
     }
 }

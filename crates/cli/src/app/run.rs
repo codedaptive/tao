@@ -7,6 +7,7 @@ use super::pick_escaped::pick_escaped;
 use super::report_to::report_to;
 use super::run_baseline_test::run_baseline_test;
 use super::run_check::run_check;
+use super::run_config_relocate::run_config_relocate;
 use super::run_import::run_import;
 use super::run_install::run_install;
 use super::run_rules::run_rules;
@@ -70,6 +71,7 @@ pub fn run(
                 Err(code) => code,
             }
         }
+        Command::ConfigRelocate => run_config_relocate(process.home, out, err),
         Command::State(state_args) => match absolute_home(process.home) {
             Ok(home) => run_state(&state_args, home.as_deref(), &host::Disk, out, err),
             Err(e) => usage_exit(err, &e),

@@ -1,7 +1,6 @@
 use std::io::{self, Write};
 use std::path::Path;
 
-use crate::home_files::read_user_config;
 use crate::install::{
     apply_uninstall, check_record, look_folder, open_record, parse_record, read_record_text, remove_running_binary,
     uninstall_order, FolderLook,
@@ -35,10 +34,8 @@ pub(crate) fn run_uninstall_with(
     out: &mut dyn Write,
     err: &mut dyn Write,
 ) -> u8 {
-    let config = read_user_config(Some(host.home.as_path()).filter(|home| home.is_absolute()));
-    let overrides =
-        super::read_overrides::read_overrides(files, Some(&host.home), &config, &[], err).unwrap_or_default();
-    let through_links = overrides.has(rules::HomeSetting::InstallRecordThroughLinks);
+    let (_, config) = super::read_overrides::read_overrides(files, Some(&host.home), &[], err);
+    let through_links = config.unwrap_or_default().overrides.has(rules::HomeSetting::InstallRecordThroughLinks);
     let mut paths = InstallPaths::under(&host.home);
     let mut recheck = match check_record(&host.home, &mut paths, through_links, look) {
         Ok(recheck) => recheck,

@@ -1,7 +1,19 @@
 // codechi:test zit
 use super::home::Home;
-use crate::{app::gather_state::gather_state, output::Seen, refusal_overrides::RefusalOverrides};
+use crate::app::gather_state::gather_state;
+use crate::home_files::{read_user_config, select_user_config};
+use crate::output::{Seen, StateFacts};
+use crate::refusal_overrides::RefusalOverrides;
 use std::fs;
+
+fn gather_home(home: &Home, files: &dyn ports::Files, overrides: RefusalOverrides) -> StateFacts {
+    let selection = select_user_config(Some(&home.0));
+    let mut config = read_user_config(selection.as_ref());
+    if let Ok(user) = &mut config {
+        user.overrides = overrides;
+    }
+    gather_state(Some(&home.0), files, selection, config)
+}
 
 #[test]
 fn listing_fails_not_read() {
@@ -13,7 +25,7 @@ fn listing_fails_not_read() {
     let files = ports_fakes::FakeFiles::new()
         .with_unreadable_folder(&telemetry)
         .with_unreadable_folder(&sessions);
-    let facts = gather_state(Some(&home.0), &files, &RefusalOverrides::default());
+    let facts = gather_home(&home, &files, RefusalOverrides::default());
     let kept = facts.kept.as_ref().unwrap();
     assert!(matches!(&kept.telemetry.seen, Seen::NotRead(why) if why == "permission denied"));
     assert!(matches!(&kept.sessions.seen, Seen::NotRead(why) if why == "permission denied"));
@@ -31,7 +43,7 @@ fn conditions_directory_enumeration() {
     fs::create_dir_all(&folder).unwrap();
     fs::set_permissions(&folder, fs::Permissions::from_mode(0o300)).unwrap();
     let denied = fs::read_dir(&folder).is_err();
-    let state = gather_state(Some(&home.0), &host::Disk, &RefusalOverrides::default()).kept.unwrap();
+    let state = gather_home(&home, &host::Disk, RefusalOverrides::default()).kept.unwrap();
     fs::set_permissions(&folder, fs::Permissions::from_mode(0o700)).unwrap();
     assert_eq!(matches!(state.sessions.seen, Seen::NotRead(_)), denied, "sessions enumeration");
 }
@@ -48,14 +60,14 @@ fn conditions_unknown_modified() {
     for (name, time) in [("known.keys", valid), ("unknown.keys", early)] {
         fs::File::create(folder.join(name)).unwrap().set_modified(time).unwrap();
     }
-    let state = gather_state(Some(&home.0), &host::Disk, &RefusalOverrides::default()).kept.unwrap();
+    let state = gather_home(&home, &host::Disk, RefusalOverrides::default()).kept.unwrap();
     assert!(matches!(state.sessions.seen, Seen::Read(k) if (k.files, k.oldest) == (2, Some(1000))));
 }
 
 #[test]
 fn unreadable_and_filtered_entries() {
     let home = Home::new();
-    let gather = || gather_state(Some(&home.0), &host::Disk, &RefusalOverrides::default()).kept.unwrap();
+    let gather = || gather_home(&home, &host::Disk, RefusalOverrides::default()).kept.unwrap();
     let config = home.0.join(".config/cctao");
     fs::create_dir_all(&config).unwrap();
     fs::write(config.join("config.toml"), "[").unwrap();
@@ -88,7 +100,7 @@ fn gather_state_override_facts() {
         ("none", RefusalOverrides::default(), vec![]),
         ("name order", active, vec!["config_through_link".to_string(), "records_through_links".to_string()]),
     ] {
-        let facts = gather_state(Some(&home.0), &host::Disk, &overrides);
+        let facts = gather_home(&home, &host::Disk, overrides);
         assert_eq!(facts.kept.unwrap().overrides, expected, "{name}");
     }
 }
@@ -118,7 +130,7 @@ fn gather_state_file_links() {
             overrides.set(rules::HomeSetting::RecordsThroughLinks);
             overrides.set(rules::HomeSetting::InstallRecordThroughLinks);
         }
-        let state = gather_state(Some(&home.0), &host::Disk, &overrides).kept.unwrap();
+        let state = gather_home(&home, &host::Disk, overrides).kept.unwrap();
         let observed = match relative {
             "savings.jsonl" => state.savings.seen.map_log_for_test(),
             "imports.jsonl" => state.imports.seen.map_log_for_test(),
@@ -171,7 +183,7 @@ fn gather_state_folder_links() {
                 let mut overrides = RefusalOverrides::default();
                 if records { overrides.set(rules::HomeSetting::RecordsThroughLinks); }
                 if install { overrides.set(rules::HomeSetting::InstallRecordThroughLinks); }
-                let state = gather_state(Some(&home.0), &host::Disk, &overrides).kept.unwrap();
+                let state = gather_home(&home, &host::Disk, overrides).kept.unwrap();
                 if place == "telemetry" {
                     match state.telemetry.seen {
                         Seen::Read(files) if records => assert_eq!(files.into_iter().next().unwrap().seen.map_log_for_test(), "read", "{name}"),

@@ -4,6 +4,7 @@ use super::{command_help, USAGE};
 
 #[test]
 fn each_command_gets_its_usage_lines() {
+    assert_eq!(command_help("config"), "cctao config relocate\n");
     let lines: Vec<_> = USAGE.lines().collect();
     let cases: &[(&str, &[usize], &str)] = &[
         ("check", &[1], ""),

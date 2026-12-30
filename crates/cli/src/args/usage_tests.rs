@@ -100,6 +100,11 @@ fn has_the_stats_line_right_after_the_state_off_on_line() {
 }
 
 #[test]
+fn names_the_config_relocation_command() {
+    assert!(has_line("cctao config relocate"));
+}
+
+#[test]
 fn names_the_import_ruff_command() {
     assert!(USAGE.lines().any(|line| line.starts_with("cctao import ruff")));
 }
@@ -115,6 +120,7 @@ fn savings_paragraph_names_what_a_person_acts_on() {
         "off by default",
         "CCTAO_TOKENS_SAVED=1",
         "CCTAO_TOKENS_SAVED=0",
+        "savings_line = true in ~/.code-chi/cctao.toml",
         "savings_line = true in ~/.config/cctao/config.toml",
         "JSON saved object is always there",
         "~/.local/state/cctao/savings.jsonl",

@@ -1,6 +1,6 @@
 // codechi:test zit
 
-use crate::home_files::{read_user_config, UserConfig};
+use crate::home_files::{read_user_config, select_user_config, UserConfig};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -47,7 +47,7 @@ fn read_user_config_reads_the_file_under_home_and_never_changes_it() {
             std::fs::create_dir_all(home.0.join(".config/cctao/config.toml")).unwrap();
         }
         let path = bytes.map(|bytes| home.config(bytes));
-        let read = read_user_config(Some(&home.0));
+        let read = read_user_config(select_user_config(Some(&home.0)).as_ref());
         match expected {
             Expected::Config(config) => assert_eq!(read, Ok(config), "{name}"),
             Expected::Why(why) => assert_eq!(read, Err(why.to_string()), "{name}"),

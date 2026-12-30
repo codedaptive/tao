@@ -58,7 +58,11 @@ pub(super) fn checked(runs: Vec<RuleRun>) -> CheckedRules {
     CheckedRules { runs, engines: vec![] }
 }
 
-fn top(_: &Path) -> Result<PathBuf, RepoError> { Ok(PathBuf::from("/repo")) }
+thread_local! {
+    static REPO: super::home::Home = super::home::Home::new();
+}
+
+fn top(_: &Path) -> Result<PathBuf, RepoError> { REPO.with(|repo| Ok(repo.0.clone())) }
 fn read(_: &Path) -> Result<RuleFile, Vec<Problem>> { Ok(RuleFile::parse(TEXT, Path::new("/repo")).unwrap()) }
 fn clean(
     _: &RuleFile,
@@ -134,20 +138,33 @@ fn text_line_rounds_half_up_and_precedes_the_unchanged_body() {
 
 #[test]
 fn the_switch_decides_the_line_and_never_the_count() {
-    let rows: [(&str, &[(&str, &str)], bool); 8] = [
-        ("nothing set: off by default", &[], false),
-        ("CCTAO_TOKENS_SAVED=1 on", &[("CCTAO_TOKENS_SAVED", "1")], true),
-        ("CCTAO_TOKENS_SAVED=0 off", &[("CCTAO_TOKENS_SAVED", "0")], false),
-        ("CCTAO_TOKENS_SAVED=0 beats CODETEAM_SESSION", &[("CCTAO_TOKENS_SAVED", "0"), ("CODETEAM_SESSION", "team")], false),
-        ("other CCTAO_TOKENS_SAVED ignored", &[("CCTAO_TOKENS_SAVED", "on")], false),
-        ("other CCTAO_TOKENS_SAVED falls to the session", &[("CCTAO_TOKENS_SAVED", "2"), ("CODETEAM_SESSION", "team")], true),
-        ("CODETEAM_SESSION plain on", &[("CODETEAM_SESSION", "team")], true),
-        ("CCTAO_SESSION alone off", &[("CCTAO_SESSION", "mine")], false),
+    let rows: [(&str, &[(&str, &str)], Option<bool>, Option<bool>, bool); 12] = [
+        ("nothing set: off by default", &[], None, None, false),
+        ("CCTAO_TOKENS_SAVED=1 on", &[("CCTAO_TOKENS_SAVED", "1")], None, None, true),
+        ("CCTAO_TOKENS_SAVED=0 off", &[("CCTAO_TOKENS_SAVED", "0")], None, None, false),
+        ("CCTAO_TOKENS_SAVED=0 beats CODETEAM_SESSION", &[("CCTAO_TOKENS_SAVED", "0"), ("CODETEAM_SESSION", "team")], None, None, false),
+        ("other CCTAO_TOKENS_SAVED ignored", &[("CCTAO_TOKENS_SAVED", "on")], None, None, false),
+        ("other CCTAO_TOKENS_SAVED falls to the session", &[("CCTAO_TOKENS_SAVED", "2"), ("CODETEAM_SESSION", "team")], None, None, true),
+        ("CODETEAM_SESSION plain on", &[("CODETEAM_SESSION", "team")], None, None, true),
+        ("CCTAO_SESSION alone off", &[("CCTAO_SESSION", "mine")], None, None, false),
+        ("canonical config on", &[], Some(true), None, true),
+        ("legacy config on", &[], None, Some(true), true),
+        ("canonical off beats legacy on", &[], Some(false), Some(true), false),
+        ("canonical on beats legacy off", &[], Some(true), Some(false), true),
     ];
     let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| checked(vec![run("q", Engine::Ruff, Some(400))]);
-    for (name, vars, line) in rows {
+    for (name, vars, canonical, legacy, line) in rows {
+        let home = (canonical.is_some() || legacy.is_some()).then(super::home::Home::new);
+        for (path, value) in [(".code-chi/cctao.toml", canonical), (".config/cctao/config.toml", legacy)] {
+            if let Some(value) = value {
+                let path = home.as_ref().unwrap().0.join(path);
+                std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+                std::fs::write(path, format!("savings_line = {value}\n")).unwrap();
+            }
+        }
+        let home_path = || home.as_ref().map(|home| home.0.clone());
         let env = |key: &str| vars.iter().find(|(k, _)| *k == key).map(|(_, v)| v.to_string());
-        let w = CheckWorld { run_rules: &runs, env: &env, ..world() };
+        let w = CheckWorld { run_rules: &runs, env: &env, home: &home_path, ..world() };
         let (code, out, err) = check(&CheckArgs::default(), &w);
         assert_eq!((code, err.as_str()), (0, ""), "{name}");
         if line {

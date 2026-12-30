@@ -1,8 +1,6 @@
-//! `config_path`: where the user's config file is under the home folder.
+use ccutillib::config_file::ConfigFile;
+use std::path::Path;
 
-use std::path::{Path, PathBuf};
-
-/// `<home>/.config/cctao/config.toml`, joined one name at a time so the separators are the platform's.
-pub(crate) fn config_path(home: &Path) -> PathBuf {
-    home.join(".config").join("cctao").join("config.toml")
+pub(crate) fn config_path(home: &Path) -> ConfigFile {
+    ConfigFile::new(home, "cctao").expect("cctao is a portable configuration file stem")
 }

@@ -8,6 +8,7 @@ pub enum Command {
     Install(InstallArgs),
     Uninstall,
     State(StateArgs),
+    ConfigRelocate,
     Stats(StatsArgs),
     Import(ImportArgs),
     Help,

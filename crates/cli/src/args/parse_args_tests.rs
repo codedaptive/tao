@@ -44,6 +44,8 @@ fn command_help_precedes_argument_validation() {
         ("uninstall", &["uninstall", "-h", "-y"]),
         ("state", &["state", "off", "--help"]),
         ("state", &["state", "-h", "--json"]),
+        ("config", &["config", "--help"]),
+        ("config", &["config", "relocate", "--json", "-h"]),
         ("stats", &["stats", "--help", "--json"]),
         ("stats", &["stats", "--since", "x", "-h"]),
         ("import", &["import", "--help", "--dry-run"]),
@@ -245,6 +247,16 @@ fn state_command() {
     assert_eq!(parse(&["state"]), Ok(Command::State(StateArgs::Show { json: false })));
     assert_eq!(parse(&["state", "--json"]), Ok(Command::State(StateArgs::Show { json: true })));
     assert_eq!(parse(&["state", "off"]), Ok(Command::State(StateArgs::Set { on: false })));
+}
+
+#[test]
+fn config_requires_the_relocate_subcommand() {
+    assert_eq!(parse(&["config", "relocate"]), Ok(Command::ConfigRelocate));
+    for args in [&["config"][..], &["config", "move"], &["config", "--rules", "relocate"]] {
+        let error = parse(args).unwrap_err();
+        assert!(!error.what.is_empty(), "{args:?}");
+        assert!(error.fix.contains("cctao config relocate"), "{args:?}");
+    }
 }
 
 #[test]

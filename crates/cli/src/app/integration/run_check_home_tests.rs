@@ -273,7 +273,7 @@ fn unknown_config_key_warns_once_and_keeps_the_default_line_off() {
     let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| checked(vec![run("q", Engine::Ruff, Some(400))]);
     let (code, out, err) = check(&CheckArgs::default(), &CheckWorld { home: &home_path, env: &|_| None, now: &|| 1795680000, rev_parse: &three_commits, run_rules: &runs, ..world() });
     assert_eq!(code, 0);
-    assert_eq!(err, "cctao: ignoring ~/.config/cctao/config.toml: unknown key `extra`\n");
+    assert_eq!(err, format!("cctao: ignoring {}: unknown key `extra`\n", home.0.join(".config/cctao/config.toml").display()));
     assert_clean_body(&out);
 }
 
@@ -293,7 +293,7 @@ fn json_unknown_config_key_warns_once_without_changing_the_report_or_exit() {
     assert!(value.is_object());
     assert!(value["saved"].is_object());
     assert_eq!(value, serde_json::from_str::<serde_json::Value>(&baseline_out).unwrap());
-    assert_eq!(err, "cctao: ignoring ~/.config/cctao/config.toml: unknown key `colour`\n");
+    assert_eq!(err, format!("cctao: ignoring {}: unknown key `colour`\n", home.0.join(".config/cctao/config.toml").display()));
 }
 
 #[test]
@@ -306,7 +306,8 @@ fn json_invalid_toml_warns_once_when_an_engine_ran() {
     let (code, out, err) = check(&CheckArgs { json: true, ..CheckArgs::default() }, &w);
     assert_eq!(code, 0);
     assert!(serde_json::from_str::<serde_json::Value>(&out).unwrap()["saved"].is_object());
-    let reason = err.strip_prefix("cctao: ignoring ~/.config/cctao/config.toml: ").unwrap();
+    let prefix = format!("cctao: ignoring {}: ", home.0.join(".config/cctao/config.toml").display());
+    let reason = err.strip_prefix(&prefix).unwrap();
     assert!(!reason.trim().is_empty(), "{err:?}");
     assert_eq!(err.lines().count(), 1, "{err:?}");
     assert!(err.ends_with('\n'));
@@ -322,7 +323,75 @@ fn json_bad_config_warns_when_no_engine_ran() {
     let (code, out, err) = check(&CheckArgs { json: true, ..CheckArgs::default() }, &w);
     assert_eq!(code, 0);
     assert_eq!(serde_json::from_str::<serde_json::Value>(&out).unwrap()["saved"]["engine_runs"], 0);
-    assert_eq!(err, "cctao: ignoring ~/.config/cctao/config.toml: unknown key `colour`\n");
+    assert_eq!(err, format!("cctao: ignoring {}: unknown key `colour`\n", home.0.join(".config/cctao/config.toml").display()));
+}
+
+#[test]
+fn check_reports_invalid_canonical_once_without_falling_back() {
+    let home = Home::new();
+    let repo = Home::new();
+    let canonical = home.0.join(".code-chi/cctao.toml");
+    fs::create_dir_all(canonical.parent().unwrap()).unwrap();
+    fs::write(&canonical, b"state = [invalid\n").unwrap();
+    config(&home, "state = false\n");
+    let legacy = home.0.join(".config/cctao/config.toml");
+    let rules = repo.0.join("tao.toml");
+    fs::write(&rules, "version = 1\n").unwrap();
+    let (code, out, err) = super::home_config_selection_tests::command(
+        crate::Home::Absolute(home.0.clone()), &repo.0,
+        &["check", "--rules", rules.to_str().unwrap(), "--json"],
+    );
+    assert_eq!(code, 0);
+    assert!(serde_json::from_str::<serde_json::Value>(&out).unwrap().is_object());
+    assert!(err.starts_with(&format!("cctao: ignoring {}: ", canonical.display())), "{err}");
+    assert_eq!(err.matches(canonical.to_str().unwrap()).count(), 1, "{err}");
+    assert_eq!(err.lines().count(), 1, "{err}");
+    assert!(!err.contains(legacy.to_str().unwrap()), "{err}");
+    assert_eq!(fs::read(canonical).unwrap(), b"state = [invalid\n");
+    assert_eq!(fs::read(legacy).unwrap(), b"state = false\n");
+}
+
+#[test]
+fn check_ignores_untrusted_canonical_without_falling_back_to_legacy() {
+    let home = Home::new();
+    let canonical = home.0.join(".code-chi/cctao.toml");
+    fs::create_dir_all(canonical.parent().unwrap()).unwrap();
+    let bytes = b"state = false\nsavings_line = true\n[refusal_overrides]\nrecords_through_links = true\n";
+    fs::write(&canonical, bytes).unwrap();
+    config(&home, "state = false\nsavings_line = true\n[refusal_overrides]\nconfig_through_link = true\n");
+    let legacy = home.0.join(".config/cctao/config.toml");
+    let rules = home.0.join("tao.toml");
+    fs::write(&rules, "version = 1\n").unwrap();
+    let (code, out, err) = super::home_config_selection_tests::command(
+        crate::Home::Absolute(home.0.clone()), &home.0,
+        &["check", "--rules", rules.to_str().unwrap(), "--json"],
+    );
+    assert_eq!(code, 0);
+    let value: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(value["overrides_in_force"], serde_json::json!([]));
+    assert!(err.contains(canonical.to_str().unwrap()), "{err}");
+    assert!(err.contains("not applied"), "{err}");
+    assert!(!err.contains(legacy.to_str().unwrap()), "{err}");
+    assert_eq!(err.lines().count(), 1, "{err}");
+
+    let home_path = || Some(home.0.clone());
+    let top = |_: &Path| Ok(home.0.clone());
+    let read = |_: &Path| Ok(RuleFile::parse(ONCE_RULE, &home.0).unwrap());
+    let runs = |_: &RuleFile, _: &Path, _: &[RelPath], _: Option<&str>| checked(vec![run("q", Engine::Ruff, Some(400))]);
+    let w = CheckWorld { home: &home_path, toplevel: &top, env: &|_| None, read: &read, run_rules: &runs, rev_parse: &three_commits, ..world() };
+    let (code, out, err) = check(&CheckArgs::default(), &w);
+    assert_eq!(code, 0);
+    assert_clean_body(&out);
+    assert!(!out.contains("tokens saved"), "{out}");
+    assert!(err.contains(canonical.to_str().unwrap()), "{err}");
+    assert!(err.contains("not applied"), "{err}");
+    assert!(!err.contains(legacy.to_str().unwrap()), "{err}");
+    assert_eq!(err.lines().count(), 1, "{err}");
+    let record: serde_json::Value = serde_json::from_str(&fs::read_to_string(log(&home)).unwrap()).unwrap();
+    assert_eq!(record["baseline_tokens"], 100);
+    assert!(home.0.join(".local/state/cctao/telemetry").is_dir());
+    assert_eq!(fs::read(canonical).unwrap(), bytes);
+    assert_eq!(fs::read(legacy).unwrap(), b"state = false\nsavings_line = true\n[refusal_overrides]\nconfig_through_link = true\n");
 }
 
 #[test]
