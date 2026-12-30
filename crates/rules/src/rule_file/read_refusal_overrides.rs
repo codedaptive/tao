@@ -26,7 +26,7 @@ pub(crate) fn read_refusal_overrides(text: &str, root: &DeTable, out: &mut Vec<P
                 text,
                 key.span().start,
                 format!("`{name}` guards the user's home folder, so a rule file cannot set it"),
-                "Set it under [refusal_overrides] in your own ~/.config/cctao/config.toml, or remove it here.",
+                "Set it under [refusal_overrides] in your own config (see cctao state), or remove it here.",
             ));
         } else {
             out.push(problem_at(
