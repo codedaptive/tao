@@ -637,6 +637,7 @@ fn a_check_appends_one_telemetry_line_named_after_the_root_and_prints_the_same()
     };
     let w = CheckWorld {
         now: &|| 1795680000,
+        toplevel: &|_| Ok(PathBuf::from("/repo")),
         rev_parse: &git,
         approvals: &|_, _, _, _| Ok(report::ApprovalCheck::default()),
         ..world()

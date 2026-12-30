@@ -164,7 +164,12 @@ fn the_switch_decides_the_line_and_never_the_count() {
         }
         let home_path = || home.as_ref().map(|home| home.0.clone());
         let env = |key: &str| vars.iter().find(|(k, _)| *k == key).map(|(_, v)| v.to_string());
-        let w = CheckWorld { run_rules: &runs, env: &env, home: &home_path, ..world() };
+        let rev_parse = |_: &Path, rev: &str| {
+            assert!(home.is_some(), "{name}");
+            assert_eq!(rev, "HEAD", "{name}");
+            Ok(None)
+        };
+        let w = CheckWorld { run_rules: &runs, env: &env, home: &home_path, rev_parse: &rev_parse, ..world() };
         let (code, out, err) = check(&CheckArgs::default(), &w);
         assert_eq!((code, err.as_str()), (0, ""), "{name}");
         if line {
