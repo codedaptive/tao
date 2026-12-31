@@ -1,4 +1,4 @@
-![Code Chi Tao. Check the new lines.](docs/assets/tao-hero.png)
+![Code Chi Tao. Same rules for every agent.](docs/assets/tao-hero.png)
 
 # Code Chi Tao
 
