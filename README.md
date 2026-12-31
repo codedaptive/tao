@@ -130,6 +130,11 @@ lists the programs, the checks they support and how Tao reports a missing or fai
 
 ## Get it
 
+**Signed releases.** Codedaptive signs Tao's macOS binaries with Apple Developer ID and its Windows binaries
+with Microsoft Authenticode. Apple also notarizes the macOS binaries. On macOS, Windows and Linux, you can
+verify the Minisign signature on `checksums.txt` with [Codedaptive's public key](distribution/minisign.pub),
+then compare your download's SHA-256 hash with the signed list.
+
 Choose a [release archive](https://github.com/codedaptive/tao/releases) for your operating system and processor,
 or review the installer for [macOS and Linux](install.sh) or [Windows](install.ps1). For a manual install,
 verify the archive before unpacking it, then put `cctao` (`cctao.exe` on Windows) on your `PATH`.
