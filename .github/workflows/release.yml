@@ -46,7 +46,7 @@ jobs:
       matrix:
         include:
           - arch: arm64
-            runner: macos-latest
+            runner: blacksmith-12vcpu-macos-27
             target: aarch64-apple-darwin
             smoke: true
     steps:
@@ -80,9 +80,7 @@ jobs:
         if: ${{ matrix.smoke }}
         run: target/${{ matrix.target }}/release/cctao --version
 
-      # Signing needs six secrets. A missing one skips the signing and notarizing steps with a warning that
-      # names it; the release still publishes (unsigned). GitHub does not allow `secrets` in a step `if:`, so
-      # the check is here and later steps read SIGNING_READY.
+      # Only signed, notarized Mac archives may be published.
       - name: Signing preflight
         if: ${{ startsWith(github.ref, 'refs/tags/') && github.event_name == 'push' }}
         env:
@@ -101,8 +99,8 @@ jobs:
             fi
           done
           if [ -n "$missing" ]; then
-            echo "::warning::macOS signing and notarizing skipped; secret(s) not set:$missing. The macOS ${{ matrix.arch }} archive ships unsigned."
-            exit 0
+            echo "::error::macOS signing configuration is incomplete"
+            exit 1
           fi
           echo "SIGNING_READY=1" >> "$GITHUB_ENV"
 
@@ -205,9 +203,9 @@ jobs:
       matrix:
         include:
           - arch: x86_64
-            runner: ubuntu-22.04
+            runner: blacksmith-16vcpu-ubuntu-2204
           - arch: arm64
-            runner: ubuntu-22.04-arm
+            runner: blacksmith-16vcpu-ubuntu-2204-arm
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
         with:
@@ -260,7 +258,7 @@ jobs:
       matrix:
         include:
           - arch: x64
-            runner: windows-latest
+            runner: blacksmith-16vcpu-windows-2025
             target: x86_64-pc-windows-msvc
           - arch: arm64
             runner: windows-11-arm
@@ -344,8 +342,6 @@ jobs:
             exit 1
           }
 
-      # A missing Azure secret skips the signing steps with a warning that names it; the release still
-      # publishes (unsigned).
       - name: Azure signing preflight
         shell: pwsh
         env:
@@ -361,8 +357,8 @@ jobs:
                      "AZURE_CODESIGN_ENDPOINT", "AZURE_CODESIGN_ACCOUNT", "AZURE_CODESIGN_PROFILE")
           $missing = @($names | Where-Object { [string]::IsNullOrEmpty([Environment]::GetEnvironmentVariable($_)) })
           if ($missing.Count -gt 0) {
-            Write-Output "::warning::Windows signing skipped; secret(s) not set: $($missing -join ', '). The Windows ${{ matrix.arch }} archive ships unsigned."
-            exit 0
+            Write-Output "::error::Windows signing configuration is incomplete"
+            exit 1
           }
           "SIGNING_READY=1" | Out-File -FilePath $env:GITHUB_ENV -Append
 
@@ -392,6 +388,11 @@ jobs:
         run: |
           $asset = "cctao-$($env:RELEASE_TAG)-windows-${{ matrix.arch }}.zip"
           Compress-Archive -Path "cctao.exe", "LICENSE", "README.md" -DestinationPath $asset
+          $check = Join-Path $env:RUNNER_TEMP "signed-archive"
+          Expand-Archive -Path $asset -DestinationPath $check -Force
+          $binary = Join-Path $check "cctao.exe"
+          $signature = Get-AuthenticodeSignature -FilePath $binary
+          if ($signature.Status -ne 'Valid') { throw "Invalid Windows signature on cctao.exe" }
           "ASSET=$asset" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Upload asset
@@ -458,8 +459,7 @@ jobs:
 
       # Signs checksums.txt with the project's Ed25519 key. install.sh, install.ps1 and the Homebrew
       # formula check the archives against checksums.txt, and the installers verify this signature
-      # against the public key committed at distribution/minisign.pub. A missing key skips the signature
-      # with a warning that names it; the release still publishes.
+      # against the public key committed at distribution/minisign.pub.
       - name: Sign checksums with minisign
         # `secrets` is not allowed in a step `if:`, so the check is inside the script.
         working-directory: assets
@@ -469,8 +469,8 @@ jobs:
           MINISIGN_SECRET_KEY_PASSWORD: ${{ secrets.MINISIGN_SECRET_KEY_PASSWORD }}
         run: |
           if [ -z "${MINISIGN_SECRET_KEY}" ]; then
-            echo "::warning::MINISIGN_SECRET_KEY not set; checksums.txt.minisig skipped. The release publishes without a signature, and install.sh and install.ps1 will refuse it."
-            exit 0
+            echo "::error::Minisign signing configuration is incomplete"
+            exit 1
           fi
           sudo apt-get update
           sudo apt-get install -y minisign
