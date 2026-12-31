@@ -176,7 +176,7 @@ Tao works on its own. You don't need any other [Code Chi](https://code-chi.ai) t
 | [Code Chi Jin](https://github.com/codedaptive/jin) | `ccjin` | Skips tests that already passed on the same inputs, with a receipt for each run |
 | [Code Chi Wuji](https://github.com/codedaptive/wuji) | `ccwuji` | Keeps agents apart and lands their work in plain git |
 | [Code Chi Xiu](https://github.com/codedaptive/xiu) | `ccxiu` | Edits code across files, checked before it writes |
-| [Code Chi Dan](https://github.com/codedaptive/dan) | `codeteam2` (ccdan is coming) | Runs a standing team of agents |
+| [Code Chi Dan](https://github.com/codedaptive/dan) | `codeteam2` | Runs a standing team of agents |
 | [ccvcslib](https://github.com/codedaptive/ccvcslib) | a Rust library | The git library |
 
 ## Contributing
