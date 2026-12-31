@@ -18,5 +18,7 @@ pub fn ports_of<'a>(
         env: Box::leak(Box::new(env)),
         memo: Box::leak(Box::new(engines::ProbeMemo::default())),
         vars,
+        jobs: None,
+        worker_runs: None,
     }
 }

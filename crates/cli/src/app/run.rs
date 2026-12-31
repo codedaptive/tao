@@ -20,6 +20,7 @@ use crate::args::command_help;
 use crate::{parse_args, version_text, Command, InstallHost, UsageError, USAGE};
 use std::io::Write;
 use std::path::Path;
+use std::sync::{Mutex, PoisonError};
 
 pub fn run(
     args: &[String],
@@ -32,10 +33,21 @@ pub fn run(
         Ok(command) => command,
         Err(e) => return usage_exit(err, &e),
     };
+    let jobs = match command {
+        Command::Check(_) | Command::Baseline(_) => {
+            super::worker_jobs::worker_jobs(&process.vars, &mut EscapedWriter { inner: err })
+        }
+        _ => None,
+    };
+    let worker_runs = jobs.map(|_| Mutex::new(Vec::new()));
     let git = repo_git::GitRepo::default();
-    let ports = ports_of(process.vars.clone(), process.clock, &git);
+    let ports = engines::EnginePorts {
+        jobs,
+        worker_runs: worker_runs.as_ref(),
+        ..ports_of(process.vars.clone(), process.clock, &git)
+    };
     let report_ports = report::ReportPorts { repo: ports.repo, files: ports.files, clock: process.clock };
-    match command {
+    let code = match command {
         Command::Help => report_to(out, err, |out, _| {
             let _ = out.write_all(USAGE.as_bytes());
             0
@@ -84,7 +96,14 @@ pub fn run(
             Ok(home) => run_import(&import_args, cwd, &ImportWorld::real(ports, home, process.clock), out, err),
             Err(e) => usage_exit(err, &e),
         },
+    };
+    if let Some(runs) = worker_runs {
+        super::worker_lines::worker_lines(
+            &runs.into_inner().unwrap_or_else(PoisonError::into_inner),
+            &mut EscapedWriter { inner: err },
+        );
     }
+    code
 }
 
 fn real_host(process: ProcessValues<'_>, cwd: &Path, err: &mut dyn Write) -> Result<InstallHost, u8> {

@@ -10,5 +10,7 @@ pub(crate) fn fake_ports() -> EnginePorts<'static> {
         env: Box::leak(Box::new(PathEnv::default())),
         memo: Box::leak(Box::new(ProbeMemo::default())),
         vars: Box::leak(Box::new(EnvVars::default())),
+        jobs: None,
+        worker_runs: None,
     }
 }

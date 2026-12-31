@@ -66,6 +66,27 @@ fn run_row(row: &Row) -> (Result<Vec<Hit>, Stop>, Vec<Vec<OsString>>, Option<usi
 }
 
 #[test]
+fn worker_probe_output_cannot_supply_eslint_checked_files() {
+    let reports = std::sync::Mutex::default();
+    let ports = crate::EnginePorts { jobs: Some(3), worker_runs: Some(&reports), ..crate::fake_ports::fake_ports() };
+    let run = |cmd: &Cmd| {
+        let stdout = if cmd.args.iter().any(|arg| arg == "--help") {
+            include_bytes!("fixtures/no_var_and_unused.json").to_vec()
+        } else {
+            include_bytes!("fixtures/no_files.json").to_vec()
+        };
+        Ok(Output { code: Some(0), stdout, stderr: vec![] })
+    };
+    let rule = rules::Rule::new("e", rules::Engine::Eslint, "no-var");
+    crate::check_host::check_host(ports, None, |host| {
+        let host = Host { run: &run, ..*host };
+        let result = run_eslint_with(&|_| Ok(None), &ESLINT, &rule, Path::new(NV), &host);
+        assert!(matches!(result, Err(Stop::NoFiles { .. })));
+    });
+    assert!(matches!(reports.into_inner().unwrap().as_slice(), [(rules::Engine::Eslint, crate::WorkerBound::Unbounded(_))]));
+}
+
+#[test]
 fn run_eslint_with_settles_hits_listing_and_stops() {
     let two_rules: &[u8] = include_bytes!("fixtures/no_var_and_unused.json");
     let no_file = || Err(Stop::NoFiles { why: NO_FILE.into() });

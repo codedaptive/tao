@@ -13,5 +13,7 @@ pub(crate) fn disk_ports() -> EnginePorts<'static> {
         })),
         memo: Box::leak(Box::new(ProbeMemo::default())),
         vars: Box::leak(Box::new(EnvVars(std::env::vars_os().collect()))),
+        jobs: None,
+        worker_runs: None,
     }
 }

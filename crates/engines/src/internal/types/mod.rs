@@ -25,6 +25,7 @@ mod rule_run_with_uncertain;
 mod skipped;
 mod stop;
 mod uncertain;
+mod worker_bound;
 
 #[cfg(test)]
 mod env_name_eq_tests;
@@ -71,3 +72,4 @@ pub use rule_run::RuleRun;
 pub use skipped::Skipped;
 pub(crate) use stop::Stop;
 pub use uncertain::Uncertain;
+pub use worker_bound::WorkerBound;

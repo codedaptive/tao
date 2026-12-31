@@ -29,3 +29,10 @@ mod run_rules_versioned_at_tests;
 mod run_rules_versioned_with_tests;
 mod run_stylelint_with_tests;
 mod source_files_tests;
+mod worker_ast_grep_tests;
+mod worker_controls_tests;
+#[cfg(windows)]
+mod worker_windows_tests;
+mod worker_extra_tests;
+mod worker_precedence_tests;
+mod worker_ripgrep_tests;

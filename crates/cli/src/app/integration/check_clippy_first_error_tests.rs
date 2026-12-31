@@ -95,7 +95,10 @@ fn check_clippy_first_error_for_each_scope() {
             .with_copy(root.clone(), id, vec![], vec!["Cargo.toml".into(), "tao.toml".into(), "crates/cli/Cargo.toml".into(), "crates/cli/src/savings/mod.rs".into(), PATH.into()], vec![], vec![]);
         let env = PathEnv { path: Some(root.clone().into()), pathext: None };
         let (memo, vars, clock) = (ProbeMemo::default(), EnvVars::default(), FakeClock::new(1_795_680_000));
-        let ports = EnginePorts { repo: &repo, files: &host::Disk, processes: &processes, env: &env, memo: &memo, vars: &vars };
+        let ports = EnginePorts {
+            repo: &repo, files: &host::Disk, processes: &processes, env: &env, memo: &memo, vars: &vars,
+            jobs: None, worker_runs: None,
+        };
         let report_ports = report::ReportPorts { repo: &repo, files: &host::Disk, clock: &clock };
         let world = CheckWorld { home: &|| None, env: &|_| None, ..CheckWorld::real(ports, None, &report_ports) };
         let args = CheckArgs { json: true, rules: Some(PathBuf::from("tao.toml")), base: Some(BASE.into()), paths: vec![scope.into()], ..CheckArgs::default() };

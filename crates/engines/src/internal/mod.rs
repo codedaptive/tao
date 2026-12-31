@@ -21,7 +21,9 @@ mod base_copy_guard_new;
 pub(crate) mod base_only;
 pub(crate) mod beside_top;
 pub(crate) mod cannot_turn_off;
+pub(crate) mod cargo_config_paths;
 pub(crate) mod cargo_inputs;
+pub(crate) mod cargo_worker_jobs;
 pub(crate) mod change_of;
 pub(crate) mod check_batched;
 pub(crate) mod check_host;
@@ -114,6 +116,8 @@ pub(crate) mod probed_version;
 pub(crate) mod proc_error_copy;
 pub(crate) mod process_stop;
 pub(crate) mod program_for;
+pub(crate) mod pylint_ini_jobs;
+pub(crate) mod pylint_worker_jobs;
 pub(crate) mod ran;
 pub(crate) mod read_code_list;
 pub(crate) mod reads_at;
@@ -125,6 +129,7 @@ pub(crate) mod remove_base_copy;
 pub(crate) mod replayed_run;
 pub(crate) mod repo_top;
 pub(crate) mod repo_top_or_none;
+pub(crate) mod resolved_program;
 pub(crate) mod resolved_top;
 pub(crate) mod rewritten_compile_commands;
 pub(crate) mod rewritten_compile_flags;
@@ -178,6 +183,14 @@ pub(crate) mod version_with;
 pub(crate) mod widened_only;
 pub(crate) mod windows_path;
 pub(crate) mod with_paths;
+pub(crate) mod worker_argv;
+pub(crate) mod worker_control;
+pub(crate) mod worker_count;
+pub(crate) mod worker_env;
+pub(crate) mod worker_flag;
+pub(crate) mod worker_flag_supported;
+pub(crate) mod worker_launch;
+pub(crate) mod worker_runtime;
 pub(crate) mod write_compile_database;
 pub(crate) mod yaml;
 
@@ -382,6 +395,8 @@ pub(crate) mod rel_to_folder_tests;
 #[cfg(test)]
 pub(crate) mod replayed_run_tests;
 #[cfg(test)]
+pub(crate) mod resolved_program_tests;
+#[cfg(test)]
 pub(crate) mod rewritten_compile_commands_tests;
 #[cfg(test)]
 pub(crate) mod rewritten_compile_flags_tests;
@@ -456,9 +471,17 @@ pub(crate) mod widened_only_tests;
 #[cfg(test)]
 pub(crate) mod windows_path_tests;
 #[cfg(test)]
+pub(crate) mod worker_control_tests;
+#[cfg(test)]
+pub(crate) mod worker_launch_tests;
+#[cfg(test)]
 pub(crate) mod with_paths_tests;
 #[cfg(test)]
+mod cargo_config_paths_tests;
+#[cfg(test)]
 pub(crate) mod cargo_inputs_tests;
+#[cfg(test)]
+mod cargo_worker_jobs_tests;
 #[cfg(test)]
 pub(crate) mod change_of_tests;
 #[cfg(test)]
@@ -469,6 +492,10 @@ pub(crate) mod fake_top;
 pub(crate) mod listed_in_folder_tests;
 #[cfg(test)]
 pub(crate) mod program_for_tests;
+#[cfg(test)]
+mod pylint_ini_jobs_tests;
+#[cfg(test)]
+mod pylint_worker_jobs_tests;
 #[cfg(test)]
 pub(crate) mod repo_top_tests;
 #[cfg(test)]

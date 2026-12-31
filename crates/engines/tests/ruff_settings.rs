@@ -152,6 +152,7 @@ fn ruff_settings_passed_rows() {
             let ports = EnginePorts {
                 repo: &FakeRepo::new(), files: &files, processes: &FakeProcesses::new(),
                 env: &PathEnv::default(), memo: &ProbeMemo::default(), vars: &EnvVars::default(),
+                jobs: None, worker_runs: None,
             };
             assert_eq!(ruff_settings_passed(&file, &repo, &checked, ports), Ok(expected), "{name}");
         });

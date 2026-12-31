@@ -1,19 +1,12 @@
-use crate::config_there::config_there;
+use crate::cargo_config_paths::cargo_config_paths;
 use crate::held_or_why::held_or_why;
 use crate::held_reads::held_reads;
 use crate::joined_unless_rooted::joined_unless_rooted;
 use crate::reads_at::ReadsAt;
-use crate::var_names::CARGO_HOME;
-use crate::HOME_VAR;
 use std::path::{Path, PathBuf};
 
 pub(crate) fn cargo_inputs(at: &ReadsAt, cwd: &Path, manifests: &[PathBuf]) -> Result<Vec<PathBuf>, String> {
-    let home = (at.env)(CARGO_HOME).filter(|s| !s.is_empty()).map(|dir| joined_unless_rooted(cwd, &dir))
-        .or_else(|| (at.env)(HOME_VAR).map(|dir| joined_unless_rooted(cwd, &dir).join(".cargo")));
-    let configs = cwd.ancestors().map(|dir| dir.join(".cargo")).chain(home).filter_map(|dir| {
-        ["config", "config.toml"].map(|name| dir.join(name)).into_iter().find(|path| config_there(path, at.fs))
-    });
-    let mut paths = held_reads(configs, at.fs)?;
+    let mut paths = held_reads(cargo_config_paths(cwd, at.env, at.fs), at.fs)?;
     for manifest in manifests {
         let Some(text) = held_or_why(manifest, at.fs)? else { continue };
         paths.push(manifest.clone());

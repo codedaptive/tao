@@ -153,6 +153,8 @@ mod stats_world_real;
 mod unrecorded_next;
 mod version_at;
 mod who_of;
+mod worker_jobs;
+mod worker_lines;
 mod write_case_files;
 mod write_check_json;
 mod write_check_text;
@@ -359,6 +361,10 @@ mod stats_totals_of_tests;
 mod unrecorded_next_tests;
 #[cfg(test)]
 mod who_of_tests;
+#[cfg(test)]
+mod worker_jobs_tests;
+#[cfg(test)]
+mod worker_lines_tests;
 #[cfg(test)]
 mod write_case_files_tests;
 #[cfg(test)]

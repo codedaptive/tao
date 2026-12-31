@@ -100,6 +100,48 @@ exit code: that is report's and cli's.
   (the memo, listing, top and walk bullets above).
 - An adapter may run its engine once for several rules of that engine (an optimisation, not a contract).
 
+## Engine worker controls (1.3.x, ADR 0153)
+
+For the allowance `N` from cli (SPEC-cli, Engine worker allowance), engines chooses the control and reports
+what it applied to cli. Use the same decision for the command and its report. With no allowance, add no worker
+argument or environment setting. Do not read or change the parent process environment in engines.
+
+| Engine | Numeric control for the check, when supported |
+|---|---|
+| `ast-grep` | `--threads N` (approximate) |
+| `ripgrep` | `--threads N`, including searches for other rules |
+| `clippy` | `CARGO_BUILD_JOBS=N` for `cargo clippy`, not an argument to the lint driver |
+| `golangci-lint` | `--concurrency N` |
+| `pylint` | `--jobs N` |
+| `mypy` | `--num-workers N`; respect `MYPY_NUM_WORKERS` |
+| `pmd` | `--threads N` |
+| `eslint` | `--concurrency N` |
+| `sqlfluff` | `--processes N` |
+| `rubocop` | `PARALLEL_PROCESSOR_COUNT=N` in the child environment |
+
+- Apply the control to each check launch, including grouped rules, every path batch, the working tree and the
+  base, and baseline cases. Count the added arguments in the command-line limit. Keep them on the engine side
+  of any argument separator. Do not add check flags to version, help or availability probes.
+- Preserve explicit caller controls. Do not override an existing setting with a stronger-precedence flag or
+  append a competing option. Supply engine variables through the same name matching and environment data as
+  other engine settings. Where applicable, set `RAYON_NUM_THREADS` and `GOMAXPROCS` in the child to `N` only
+  if unset. A runtime pool setting alone does not establish a limit on an engine's workers. Do not edit configs.
+- Report the effective numeric worker limit, not an observed thread count. A caller's known smaller limit is
+  the one to report. Report **unbounded** relative to the allowance for a higher caller limit, an automatic or
+  unknown count, an approximate control or a missing control. If the installed version or platform lacks the
+  optional control, omit it and report unbounded; it is not a required rule feature. A failed invocation still
+  fails normally. Never retry a failed check without the control to obtain a clean result.
+- `detekt` has a parallel switch, not a count. `phpstan` has a config-only limit. Tao supplies no numeric
+  worker control for either, or for `swiftlint`, `ruff`, `cargo-audit`, `clang-tidy`, `dart`, `shellcheck`,
+  `hadolint`, `actionlint`, `yamllint`, `vulture`, `vale`, `stylelint`, `markdownlint`, `gitleaks`, `periphery`,
+  `git`, `cargo-metadata`, `swift-package` or `ting`. Report these as unbounded when run. One SwiftLint process
+  is not evidence of one worker. Do not count an unavailable engine as a launch.
+
+Use isolated fixtures to check the arguments and child environment for each control, the count the fixture
+actually uses and the bound reported to cli. Include caller settings below and above the allowance, a missing
+control, an approximate control, and unchanged commands with no allowance. Exercise the batch and base paths
+without using a real team's repository or measuring elapsed time.
+
 ## WO-engines-2..6: one adapter each (each = a pure argument builder + a pure parser + `which` for availability)
 | Engine | Program and arguments | `check` means | Finding from |
 |---|---|---|---|

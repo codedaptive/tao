@@ -200,6 +200,107 @@ fn shared_clippy_counts_non_watch_checks_only_for_one_key() {
 }
 
 #[test]
+fn only_actual_grouped_checks_report_worker_limits() {
+    let recorded = std::sync::Mutex::default();
+    let ports = crate::EnginePorts { jobs: Some(2), worker_runs: Some(&recorded), ..crate::fake_ports::fake_ports() };
+    let calls = RefCell::new(Vec::new());
+    let run = |cmd: &Cmd| {
+        calls.borrow_mut().push(cmd.clone());
+        Ok(Output { code: Some(0), stdout: vec![], stderr: vec![] })
+    };
+    let hits = |rule: &Rule, _: Result<&Path, &Stop>, host: &Host| {
+        let args = vec!["clippy".into(), "--".into(), format!("--force-warn={}", rule.check).into()];
+        check_run(&Cmd { args, ..Cmd::new("cargo") }, host, rule)?;
+        Ok(Vec::new())
+    };
+    let first = Rule::new("a", Engine::Clippy, "clippy::one");
+    let second = Rule::new("b", Engine::Clippy, "clippy::two");
+    crate::check_host::check_host(ports, None, |host| {
+        let host = Host { run: &run, ..*host };
+        let flows = run_pass(&[&first, &second], &[0, 1], Ok(Path::new(".")), &host, &Seen::default(), &hits, &[], None);
+        assert!(flows.iter().all(|(got, _, _)| got.is_ok()));
+    });
+    let calls = calls.into_inner();
+    assert_eq!(calls.len(), 1);
+    assert_eq!(calls[0].args, ["clippy", "--", "--force-warn=clippy::one", "--force-warn=clippy::two"]);
+    assert!(calls[0].env.contains(&("CARGO_BUILD_JOBS".into(), "2".into())));
+    assert_eq!(recorded.into_inner().unwrap(), [(Engine::Clippy, crate::WorkerBound::Limit(2))]);
+}
+
+#[test]
+fn mixed_replayed_and_fresh_batches_report_only_real_launches() {
+    let reports = std::sync::Mutex::default();
+    let ports = crate::EnginePorts { jobs: Some(2), worker_runs: Some(&reports), ..crate::fake_ports::fake_ports() };
+    let calls = RefCell::new(Vec::new());
+    let run = |cmd: &Cmd| {
+        calls.borrow_mut().push(cmd.args.last().unwrap().clone());
+        Ok(Output { code: Some(0), stdout: b"[]".to_vec(), stderr: vec![] })
+    };
+    let hits = |rule: &Rule, _: Result<&Path, &Stop>, host: &Host| {
+        for path in ["common.py", &rule.id] {
+            let args = vec!["check".into(), format!("--select={}", rule.check).into(), path.into()];
+            check_run(&Cmd { args, ..Cmd::new("ruff") }, host, rule)?;
+        }
+        Ok(Vec::new())
+    };
+    let first = Rule::new("a.py", Engine::Ruff, "F401");
+    let second = Rule::new("b.py", Engine::Ruff, "E711");
+    crate::check_host::check_host(ports, None, |host| {
+        let host = Host { run: &run, ..*host };
+        let flows = run_pass(&[&first, &second], &[0, 1], Ok(Path::new(".")), &host, &Seen::default(), &hits, &[], None);
+        assert!(flows.iter().all(|(result, _, _)| result.is_ok()));
+    });
+    assert_eq!(calls.into_inner(), ["common.py", "a.py", "b.py"]);
+    let runs = reports.into_inner().unwrap();
+    assert_eq!(runs.len(), 3);
+    assert!(runs.iter().all(|run| matches!(run, (Engine::Ruff, crate::WorkerBound::Unbounded(_)))));
+}
+
+#[test]
+fn grouped_spawn_failures_do_not_shift_later_launch_reports() {
+    let first = Rule::new("first", Engine::Clippy, "clippy::one");
+    let second = Rule::new("second", Engine::Clippy, "clippy::two");
+    let reports = std::sync::Mutex::default();
+    let ports = crate::EnginePorts { jobs: Some(4), worker_runs: Some(&reports), ..crate::fake_ports::fake_ports() };
+    let calls = RefCell::new(Vec::new());
+    let run = |cmd: &Cmd| {
+        let jobs = &cmd.env.iter().find(|(key, _)| key == "CARGO_BUILD_JOBS").unwrap().1;
+        calls.borrow_mut().push(jobs.clone());
+        if jobs == "3" || jobs == "4" {
+            return Err(ProcError::Spawn { program: "cargo".into(), io: std::io::Error::other("denied") });
+        }
+        Ok(Output { code: Some(0), stdout: vec![], stderr: vec![] })
+    };
+    let hits = |rule: &Rule, _: Result<&Path, &Stop>, host: &Host| {
+        let check = |jobs: &str| {
+            let args = vec!["clippy".into(), "--".into(), format!("--force-warn={}", rule.check).into()];
+            let env = vec![("CARGO_BUILD_JOBS".into(), jobs.into())];
+            check_run(&Cmd { args, env, ..Cmd::new("cargo") }, host, rule)
+        };
+        if rule.id == "first" {
+            check("1")?;
+        } else {
+            for jobs in ["3", "4"] {
+                assert!(matches!(check(jobs), Err(Stop::Failed { .. })));
+            }
+            check("1")?;
+            check("2")?;
+        }
+        Ok(Vec::new())
+    };
+    crate::check_host::check_host(ports, None, |host| {
+        let host = Host { run: &run, ..*host };
+        let flows = run_pass(&[&first, &second], &[0, 1], Ok(Path::new(".")), &host, &Seen::default(), &hits, &[], None);
+        assert!(flows.iter().all(|(result, _, _)| result.is_ok()));
+    });
+    assert_eq!(calls.into_inner(), ["1", "3", "4", "2"]);
+    let reports = reports.into_inner().unwrap();
+    let (seed, fresh) = reports.split_first().unwrap();
+    assert_eq!(*seed, (Engine::Clippy, crate::WorkerBound::Limit(1)));
+    assert_eq!(fresh, [(Engine::Clippy, crate::WorkerBound::Limit(2))]);
+}
+
+#[test]
 fn batched_flow_has_one_summed_count() {
     let calls = Cell::new(0);
     let run = |_: &Cmd| {

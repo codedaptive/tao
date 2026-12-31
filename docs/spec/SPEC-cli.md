@@ -166,6 +166,30 @@ author and signer. Any of it can hold a terminal control sequence.
   escaped in text. In `--json` the same `what` holds no raw byte of ESC, CR, BEL, DEL or U+009B, and parses back to
   the string the engine gave.
 
+## Engine worker allowance (1.3.x, ADR 0153)
+
+`CCTAO_JOBS` is an optional environment setting for `cctao check` and `cctao baseline test`. It needs no
+session, home setting or rule-file key. The allowance is per engine invocation, not a limit on the number of
+rules or on the whole process tree.
+
+- cli reads the setting once per command and passes the allowance to engines as plain data (SPEC-layers, The
+  environment is data). A positive decimal integer `N` (ASCII digits, leading zeros allowed, no overflow of the
+  platform's `usize`) requests `N` workers from each engine with a supported numeric control. An explicit caller
+  setting wins, even if it exceeds `N` (SPEC-engines, Engine worker controls).
+- Unset: leave all defaults and caller settings alone. Print no worker diagnostic.
+- Invalid: empty, zero, a sign, whitespace, non-ASCII digits, other non-digits or overflow. Use the same behavior
+  as unset, except for one line on stderr per command, not per engine, case or batch:
+  `cctao: warning: CCTAO_JOBS must be a positive integer; using engine defaults`. Never echo the input.
+- With a valid allowance, report each engine that did check work once on stderr, including under `--json`:
+  `cctao: workers: <engine> limit=<count>` for a known limit within the allowance, otherwise
+  `cctao: workers: <engine> unbounded (<reason>)`. Give the reason from the actual control used, including the
+  requested count for an approximate control or the known caller count above the allowance. For several runs of
+  one engine report the largest limit, or unbounded if any run was unbounded. A version probe alone is not a run.
+  No worker line changes stdout, the JSON shape, findings, rule availability or the command's exit code.
+
+Fixtures cover unset, valid and invalid input, including repeated runs with one warning, and a mix of controlled
+and unbounded engines. Check the worker lines separately from the parsed JSON and the command's result.
+
 ## Home config (1.3.x, ADR 0152)
 
 The user's config holds `state`, `savings_line` and the home settings under `[refusal_overrides]`. Tao owns their

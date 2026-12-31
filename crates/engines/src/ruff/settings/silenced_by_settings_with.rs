@@ -2,6 +2,8 @@ use super::{completed_findings, group_silenced, ruff_merge_of, rule_settings_fil
 use crate::host::Host;
 use crate::rule_folder_or_why::rule_folder_or_why;
 use crate::types::CheckedRules;
+use crate::worker_launch::worker_launch;
+use ports::Cmd;
 use rules::{Engine, Finding, RelPath, Rule, RuleFile};
 use std::path::{Path, PathBuf};
 
@@ -25,9 +27,18 @@ pub(crate) fn silenced_by_settings_with(
             None => groups.push((path, vec![(rule, findings)])),
         }
     }
+    let run = |cmd: &Cmd| {
+        if host.ports.jobs.is_none() {
+            return (host.run)(cmd);
+        }
+        let mut cmd = cmd.clone();
+        let launch = worker_launch(host, Engine::Ruff, &mut cmd);
+        launch(&cmd)
+    };
+    let comparisons = Host { run: &run, ..*host };
     let mut silenced = Vec::new();
     for (path, rules) in &groups {
-        silenced.extend(group_silenced(path.as_deref(), rules, &folder, only, &merge, rule_file, host)?);
+        silenced.extend(group_silenced(path.as_deref(), rules, &folder, only, &merge, rule_file, &comparisons)?);
     }
     silenced.sort_by_key(|entry| entry.source == SilencerSource::Tao);
     Ok(silenced)

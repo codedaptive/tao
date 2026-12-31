@@ -19,6 +19,16 @@ fn listed_vars(name: &str, value: &str) -> EnvVars {
 }
 
 #[test]
+fn caller_worker_settings_are_listed_and_match_by_platform() {
+    let other_case = if cfg!(windows) { Some(OsStr::new("2")) } else { None };
+    for name in ["CARGO_BUILD_JOBS", "MYPY_NUM_WORKERS", "PARALLEL_PROCESSOR_COUNT", "RAYON_NUM_THREADS", "GOMAXPROCS"] {
+        let vars = listed_vars(name, "2");
+        assert_eq!(vars.get(name), Some(OsStr::new("2")), "{name}");
+        assert_eq!(vars.get(&name.to_ascii_lowercase()), other_case, "{name}");
+    }
+}
+
+#[test]
 fn each_adapter_finds_its_variable_in_the_listed_names() {
     let rows = [
         ("cargo-audit", "vulnerability", "CARGO_HOME", "/cargo", "/cargo/audit.toml"),
