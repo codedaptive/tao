@@ -52,12 +52,14 @@ The other 24 engines' lines are in [`ENGINES.md`](docs/reference/ENGINES.md#what
 - Releases before 1.1.0 refuse an older version, or one they cannot read, as not available (exit 3), and releases
   before 0.7.4 refuse a newer one too; with one of those, install the tested line (`pipx install "ruff==0.17.*"`).
 
-**2. Check a tiny repository with one broken rule:**
+**2. Check a tiny repository with one broken rule.** Paste the whole block into a macOS or Linux shell.
+It creates a fresh temporary folder and prints its path. Keep this shell open for the next steps.
 
-```
-git init -q tao-demo
-cd tao-demo
-cat > tao.toml <<'EOF'
+```sh
+if tao_demo=$(mktemp -d /tmp/tao-demo.XXXXXXXX) && cd -P "$tao_demo" && git init -q; then
+  tao_demo=$PWD
+  printf 'Demo folder: %s\n' "$tao_demo"
+  cat > tao.toml <<'EOF'
 version = 1
 owner = "web-team"
 
@@ -67,14 +69,19 @@ engine = "ruff"
 check = "E711"
 fix = "Compare with `is None`."
 EOF
-cat > app.py <<'EOF'
+  cat > app.py <<'EOF'
 def is_missing(x):
     return x == None
 EOF
-cctao check
+  cctao check
+else
+  unset tao_demo
+  printf '%s\n' 'Demo setup failed. Stop here.' >&2
+  false
+fi
 ```
 
-It prints this and exits 1 (your folder in place of `/path/to`, and your ruff's version):
+On a successful setup, `cctao check` prints this and exits 1 (with your temporary path and ruff version):
 
 ```
 app.py:2:17  error quality no-none-compare  owner web-team
@@ -83,28 +90,16 @@ app.py:2:17  error quality no-none-compare  owner web-team
 
 engines: ruff 0.17.8
 1 finding (1 error, 0 warnings; 0 security), 0 silenced, 0 exceptions in force, 0 not available, 0 failed, 0 not applicable, 0 covers nothing, 0 expired, 0 unverified
-next: fix the findings above, or add an approved [[exception]] with its expires date to /path/to/tao-demo/tao.toml
+next: fix the findings above, or add an approved [[exception]] with its expires date to /tmp/tao-demo.A1b2C3d4/tao.toml
 ```
 
 The finding says where, how severe, which kind, which rule and who owns the file; then ruff's own message; then the
 fix from the rule file. The last line says what to do next. To fix it and record an approved exception, go on to
 [First success in five minutes](#first-success-in-five-minutes).
 
-**3. Remove it** when you are done:
-
-```
-cd ..
-rm -rf tao-demo
-curl -fsSL https://raw.githubusercontent.com/codedaptive/tao/main/install.sh | sh -s -- --uninstall
-rm -rf ~/.local/state/cctao
-```
-
-Outside `tao-demo`, `cctao check` keeps local records in `~/.local/state/cctao`, on by default and never sent anywhere:
-the savings log (`savings.jsonl`) and, for a repository with a commit, the local findings log (each check's rules and
-findings). This run wrote only the savings log, since `tao-demo` has no commit. `cctao state off` stops both;
-`cctao state` shows them. The last line removes that folder, with the records of every repository you checked.
-With Homebrew, the third line is `brew uninstall cctao`. If you ran `cctao install`, run `cctao uninstall` first
-([Remove it](#remove-it)).
+By default, `cctao check` keeps local records in `~/.local/state/cctao`. This demo has no commit, so it writes
+only to the savings log (`savings.jsonl`). `cctao state` shows the records, which are shared across repositories.
+Leave them in place when you finish the demo.
 
 **Measure it on your own repository:** give your agent [the test recipe](https://code-chi.ai/try). It works in a scratch clone, never pushes, and reports measured bytes and time against the plain tools.
 
@@ -287,12 +282,13 @@ stay in `~/.local/state/cctao` ([What cctao keeps](docs/reference/STATE.md)); de
 
 ## First success in five minutes
 
-The [First run](#first-run) agreed one rule, broke it on purpose and saw it caught. In the same `tao-demo`, fix it,
-then record an approved exception. `cctao rules` shows the rule file as `cctao` read it:
+Continue in the same shell and temporary folder as [First run](#first-run). The edits below check that you're
+still in that folder. If you changed folders, closed the shell or setup failed, start again at First run, step 2.
+Before editing, check that `cctao rules` shows the rule file under the printed demo path:
 
 ```
 $ cctao rules
-rule file: /path/to/tao-demo/tao.toml
+rule file: /tmp/tao-demo.A1b2C3d4/tao.toml
 rules (1):
   no-none-compare  ruff  quality  error  paths: all files  available
 not applicable (0):
@@ -306,8 +302,8 @@ next: nothing to do
 
 **1. Fix it.**
 
-```
-cat > app.py <<'EOF'
+```sh
+[ -n "${tao_demo:-}" ] && [ "$PWD" = "$tao_demo" ] && cat > app.py <<'EOF'
 def is_missing(x):
     return x is None
 EOF
@@ -325,8 +321,8 @@ $ echo $?
 **2. Record an exception.** An old file breaks the same rule, and the team agrees to leave it until it is
 replaced:
 
-```
-cat > legacy.py <<'EOF'
+```sh
+[ -n "${tao_demo:-}" ] && [ "$PWD" = "$tao_demo" ] && cat > legacy.py <<'EOF'
 def is_unset(value):
     return value == None
 EOF
@@ -335,8 +331,8 @@ EOF
 `cctao check` now reports `legacy.py:2:21` and exits 1. Write the approval into the rule file, with who approved
 it and its last day:
 
-```
-cat >> tao.toml <<'EOF'
+```sh
+[ -n "${tao_demo:-}" ] && [ "$PWD" = "$tao_demo" ] && cat >> tao.toml <<'EOF'
 
 [[exception]]
 rule = "no-none-compare"
@@ -369,16 +365,23 @@ as expired. `approved` is shown as you wrote it. Add an `[approvals]` table and 
 approved each exception a change brings ([Approvals](docs/reference/RULE_FILE.md#approvals-approvals)).
 `cctao check --json` prints the same report as one JSON object for a program.
 
+When you're finished, leave the demo folder. If you want to clean up, remove only the temporary folder whose
+path you printed in First run.
+
 ### Now your own repository
 
-Two lines give a repository 53 rules to start from:
+Open a shell at the root of your repository. **If `tao.toml` already exists, keep it** and skip straight to the
+checks, including on repeat runs. If it's absent, use your editor to create a new `tao.toml` with these two lines
+for 53 starter rules. If prompted to overwrite a file, cancel.
 
-```
-cd your-repository
-cat > tao.toml <<'EOF'
+```toml
 version = 1
 baseline = ["standard@1"]
-EOF
+```
+
+Run the checks from that same root:
+
+```
 cctao check
 cctao check --base main
 ```
