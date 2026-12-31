@@ -46,7 +46,7 @@ jobs:
       matrix:
         include:
           - arch: arm64
-            runner: macos-latest
+            runner: blacksmith-12vcpu-macos-27
             target: aarch64-apple-darwin
             smoke: true
     steps:
@@ -205,9 +205,9 @@ jobs:
       matrix:
         include:
           - arch: x86_64
-            runner: ubuntu-22.04
+            runner: blacksmith-16vcpu-ubuntu-2204
           - arch: arm64
-            runner: ubuntu-22.04-arm
+            runner: blacksmith-16vcpu-ubuntu-2204-arm
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
         with:
@@ -260,7 +260,7 @@ jobs:
       matrix:
         include:
           - arch: x64
-            runner: windows-latest
+            runner: blacksmith-16vcpu-windows-2025
             target: x86_64-pc-windows-msvc
           - arch: arm64
             runner: windows-11-arm
@@ -320,7 +320,7 @@ jobs:
       matrix:
         include:
           - arch: x64
-            runner: windows-latest
+            runner: blacksmith-16vcpu-windows-2025
           - arch: arm64
             runner: windows-11-arm
     steps:
@@ -411,7 +411,7 @@ jobs:
       - build-linux
       - sign-windows
     # ubuntu-24.04: the minisign package is in the universe repository from Ubuntu 23.10 on.
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     # The only job with write permission: it creates the release.
     permissions:
       contents: write
