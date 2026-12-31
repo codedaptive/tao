@@ -84,7 +84,10 @@ fn base_copy_cleanup_error_reaches_escaped_stderr() {
     let env = PathEnv::default();
     let memo = engines::ProbeMemo::default();
     let vars = engines::EnvVars::default();
-    let ports = engines::EnginePorts { repo: &repo, files: &files, processes: &processes, env: &env, memo: &memo, vars: &vars };
+    let ports = engines::EnginePorts {
+        repo: &repo, files: &files, processes: &processes, env: &env, memo: &memo, vars: &vars,
+        jobs: None, worker_runs: None,
+    };
     let clock = ports_fakes::FakeClock::new(0);
     let report_ports = report::ReportPorts { repo: &repo, files: &files, clock: &clock };
     let world = CheckWorld {

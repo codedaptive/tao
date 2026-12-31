@@ -99,6 +99,7 @@ fn check_json_of_a_clippy_build_with_20_failed_members_keeps_each_members_first_
     let (memo, vars, clock) = (ProbeMemo::default(), EnvVars::default(), FakeClock::new(1_795_680_000));
     let ports = EnginePorts {
         repo: &repo, files: &host::Disk, processes: &processes, env: &env, memo: &memo, vars: &vars,
+        jobs: None, worker_runs: None,
     };
     let report_ports = report::ReportPorts { repo: &repo, files: &host::Disk, clock: &clock };
     let world = CheckWorld::real(ports, None, &report_ports);

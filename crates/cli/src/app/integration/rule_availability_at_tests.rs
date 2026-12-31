@@ -21,6 +21,8 @@ fn rule_availability_at_returns_available_for_ruff_on_path() {
         env: &PathEnv { path: Some(folder.into()), pathext: None },
         memo: &ProbeMemo::default(),
         vars: &EnvVars::default(),
+        jobs: None,
+        worker_runs: None,
     };
     assert_eq!(
         rule_availability_at(&Rule::new("q", Engine::Ruff, "F401"), folder, ports),

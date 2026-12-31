@@ -1,6 +1,7 @@
 use std::ffi::OsString;
 
-const CLI_NAMES: &[&str] = &["PATH", "PATHEXT", "CCTAO_SESSION", "CODETEAM_SESSION", "CCTAO_TOKENS_SAVED"];
+const CLI_NAMES: &[&str] =
+    &["PATH", "PATHEXT", "CCTAO_SESSION", "CODETEAM_SESSION", "CCTAO_TOKENS_SAVED", "CCTAO_JOBS"];
 
 pub fn env_vars_of(vars: impl IntoIterator<Item = (OsString, OsString)>) -> engines::EnvVars {
     engines::EnvVars(

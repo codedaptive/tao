@@ -15,6 +15,7 @@ fn env_vars_of_keeps_only_the_listed_names() {
         ("cctao session", &[("CCTAO_SESSION", "s1")], &[("CCTAO_SESSION", "s1")]),
         ("codeteam session", &[("CODETEAM_SESSION", "s2")], &[("CODETEAM_SESSION", "s2")]),
         ("tokens saved", &[("CCTAO_TOKENS_SAVED", "17")], &[("CCTAO_TOKENS_SAVED", "17")]),
+        ("worker jobs", &[("CCTAO_JOBS", "4")], &[("CCTAO_JOBS", "4")]),
         ("unlisted", &[("SECRET_TOKEN", "secret")], &[]),
         ("prefix without underscore", &[("HADOLINT", "x")], &[]),
         ("prefix not at start", &[("XHADOLINT_X", "x")], &[]),

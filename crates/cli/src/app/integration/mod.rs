@@ -77,3 +77,5 @@ mod run_import_tests;
 mod run_loosened_tests;
 mod run_stats_tests;
 mod write_import_tests;
+#[cfg(unix)]
+mod worker_limits_tests;
