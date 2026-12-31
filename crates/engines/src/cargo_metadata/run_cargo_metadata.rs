@@ -24,7 +24,9 @@ pub(crate) fn run_cargo_metadata(entry: &Entry, rule: &Rule, folder: &Path, host
         if covered.contains(&manifest) {
             continue;
         }
-        let out = answered(&cargo_metadata_cmd(folder, Some(&manifest)), host)?;
+        let mut cmd = cargo_metadata_cmd(folder, Some(&manifest));
+        let run = crate::worker_launch::worker_launch(host, entry.engine, &mut cmd);
+        let out = answered(&cmd, &Host { run: &run, ..*host })?;
         let answer = parse_cargo_metadata(&out).map_err(|err| parse_failed(&out, err))?;
         packages.extend(answer.into_iter().filter_map(|package| canonical(package, files, &mut covered)));
         covered.insert(manifest);

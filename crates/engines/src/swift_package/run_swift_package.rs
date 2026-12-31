@@ -26,7 +26,9 @@ pub(crate) fn run_swift_package(entry: &Entry, rule: &Rule, folder: &Path, host:
             stderr: format!("cannot read {}: {err}", rel.display()),
         })?;
         let dir = manifest.parent().unwrap_or(folder);
-        let out = answered(&dump_package_cmd(dir, &build), host)?;
+        let mut cmd = dump_package_cmd(dir, &build);
+        let run = crate::worker_launch::worker_launch(host, entry.engine, &mut cmd);
+        let out = answered(&cmd, &Host { run: &run, ..*host })?;
         let deps = local_dependencies(&out).map_err(|err| parse_failed(&out, err))?;
         packages.push(LayerPackage {
             manifest,

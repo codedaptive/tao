@@ -35,7 +35,9 @@ pub(crate) fn run_eslint_with(
     let seen = RefCell::new(Vec::new());
     let run = |cmd: &Cmd| -> Result<Output, ProcError> {
         let out = (host.run)(cmd)?;
-        seen.borrow_mut().push(out.clone());
+        if cmd.args.iter().any(|arg| arg == "--rule") {
+            seen.borrow_mut().push(out.clone());
+        }
         Ok(out)
     };
     let got = run_plain_with(entry, rule, folder, &Host { run: &run, ..*host }, &plain);

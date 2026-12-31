@@ -1,9 +1,8 @@
-use crate::entry::{run_plain, Entry, TempFile};
+use crate::entry::{run_plain_with, Entry, Plain, TempFile};
 use crate::host::Host;
 use crate::no_script::no_script;
 use crate::types::{Hit, Stop};
 use crate::under_only::under_only;
-use ports::Cmd;
 use rules::{RelPath, Rule};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -31,13 +30,16 @@ pub(crate) fn run_pmd_with(
     let lines: String = kept.iter().map(|file| format!("{file}\n")).collect();
     let list = TempFile::write(host.ports.files, "pmd-files", "txt", &lines)
         .map_err(|err| Stop::Failed { code: None, stderr: format!("cannot write PMD's file list: {err}") })?;
-    let run = |cmd: &Cmd| {
-        let mut cmd = cmd.clone();
-        let mut arg = OsString::from("--file-list=");
-        arg.push(&list.path);
-        cmd.args.push(arg);
-        cmd.env_remove.push(OsString::from("CLASSPATH"));
-        (host.run)(&cmd)
+    let mut arg = OsString::from("--file-list=");
+    arg.push(&list.path);
+    let plain = Plain {
+        paths: None,
+        place: &|_, cmd, _| {
+            let mut cmd = cmd.clone();
+            cmd.args.push(arg.clone());
+            cmd.env_remove.push(OsString::from("CLASSPATH"));
+            cmd
+        },
     };
-    run_plain(entry, rule, folder, &Host { run: &run, ..*host })
+    run_plain_with(entry, rule, folder, host, &plain)
 }
